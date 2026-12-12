@@ -21,7 +21,7 @@ cargo test
 cargo publish --workspace --dry-run
 ```
 
-A change to `lat.md`, `docs`, or `site` also runs these commands in the folder `site`. They need Node and pnpm.
+A change to `lat.md`, `docs`, or `site` also runs these commands inside the `site` folder. They need Node and pnpm.
 
 ```sh
 pnpm install
@@ -34,4 +34,3 @@ pnpm build
 - The folder `docs` holds the product's documents for users and their agents: the guide, the reference documents in `docs/reference`, and the skills in `docs/skills`. The binary embeds the skills, the glossary, and the templates in `templates`, and the site publishes the whole folder. A change to a flag, an output line, or a public type updates them in the same commit.
 - The folder `lat.md` is the knowledge base of this repo, in the format of lat.md. A change to the behavior, the architecture, or a decision updates it in the same commit. The command `pnpm lat` runs `lat-core check`, which must pass.
 - Run owo only with `--root <temp dir>` in tests, reviews, and proofs. Never run it against `~/.local/share/owo`.
-- A change to `owo-core` or `owo-cli` that users see adds a changeset: `sampo add`, or a file in `.sampo/changesets/`.
