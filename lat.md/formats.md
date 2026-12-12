@@ -51,7 +51,9 @@ Persona files link by name: `[[IDENTITY]]`, `[[SOUL]]`, `[[VOICE]]`, `[[LOOK]]`,
 
 ## Entry frontmatter
 
-Every life and work entry has YAML frontmatter with `type`, `title`, `aliases`, `summary`, `status`, `created`, `updated`, `sources`. Lists are block lists (`  - item`); an empty list is `[]`. A title or alias holds no `#`, `|`, `[` or `]`, because those break a `[[link]]` to it; `owo add` refuses them and the `schema` rule reports them.
+Every life and work entry has YAML frontmatter with `type`, `title`, `aliases`, `summary`, `status`, `created`, `updated`, `sources`. Lists are block lists (`  - item`); an empty list is `[]`.
+
+A title or alias holds no `#`, `|`, `[` or `]`, because those break a `[[link]]` to it; `owo add` refuses them and the `schema` rule reports them.
 
 `summary` is one line; indexes, search, the current state and persona card lorebooks use it. Citations live only in frontmatter: `sources` (paths relative to the `sources/` folder of the identity, optional `#L<a>-L<b>`, or plain text), insight `evidence` and thread `from` are wikilinks. Bodies have no Sources, Evidence or From section, and hold no path of raw material; the rules of the `owo` skill say so too.
 
@@ -129,6 +131,8 @@ See [[decisions#One owo dir, and no local config]].
 
 ## Templates
 
-Templates are embedded in the binary. `<templates-dir>/<name>` overrides one, where `<name>` is the identity-relative path for identity files (`persona/IDENTITY.md`, `work/PROFILE.md`, `.gitignore`) and `<type>.md` for entries (`character.md`, `project-readme.md`).
+Templates are embedded in the binary.
+
+`<templates-dir>/<name>` overrides one, where `<name>` is the identity-relative path for identity files (`persona/IDENTITY.md`, `work/PROFILE.md`, `.gitignore`) and `<type>.md` for entries (`character.md`, `project-readme.md`).
 
 Placeholders are `{{name}}`, `{{slug}}`, `{{title}}`, `{{today}}`, `{{date}}`, `{{parent}}`, `{{project}}`. A `{{key_yaml}}` form escapes double quotes for YAML strings, and a `{{key_json}}` form escapes for JSON strings. Filling is one pass, so `{{key}}` text inside a value stays as written. An era's `start` and `end` are empty until the author sets them.

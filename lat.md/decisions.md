@@ -36,7 +36,9 @@ The project wiki path is for the agent to follow. `owo context` prints it when t
 
 ## Persona prints persona files without the load set
 
-An agent loads the identity once, at the start of a thread, with `owo context`. When it needs one persona file later, such as LOOK for an image, `owo persona --look` prints that file alone, so the agent does not load the whole set again. With no flag, `owo persona` prints IDENTITY and SOUL, the two files that say who the identity is.
+An agent loads the identity once, at the start of a thread, with `owo context`. When it needs one persona file later, such as LOOK for an image, `owo persona --look` prints that file alone, so the agent does not load the whole set again.
+
+With no flag, `owo persona` prints IDENTITY and SOUL, the two files that say who the identity is.
 
 The flag for IDENTITY is `--id`, not `--identity`. The global `-i/--identity` flag and the MCP `identity` argument already name the selected identity, and clap cannot give one command two `--identity` flags.
 
@@ -46,7 +48,9 @@ The flag for IDENTITY is `--id`, not `--identity`. The global `-i/--identity` fl
 
 ## Changes read Git, else stamps
 
-`owo changes` reads `git log --name-status` for the identity folder when it sits in a repo, and lists uncommitted paths separately. Each Git call leaves out `sources/` and `sessions/`; see [[decisions#Sources and sessions live in the identity folder]]. Outside a repo it groups state-file `updated` stamps by local day, so the command always answers.
+`owo changes` reads `git log --name-status` for the identity folder when it sits in a repo, and lists uncommitted paths separately.
+
+Each Git call leaves out `sources/` and `sessions/`; see [[decisions#Sources and sessions live in the identity folder]]. Outside a repo it groups state-file `updated` stamps by local day, so the command always answers.
 
 Outside a repo `--since` takes only a `YYYY-MM-DD` day and exits 1 on anything else; in a repo it takes whatever `git log --since` accepts, and a plain day starts at its midnight. Git reads a day only from 1970 to 2099, so a day before 1970-01-02 lists every commit and a day from 2100 lists none, and owo does not pass either day to Git.
 
@@ -64,7 +68,9 @@ Lint's wikilink rules and orphan check call `find::raw_wikilinks` and `find::orp
 
 ## Skills live in the repo
 
-`skills/owo/` holds the one `owo` skill. Its short entry file `SKILL.md` sends the agent to the path for the task, each in `skills/owo/references/`: `embody.md`, `create.md`, `ingest.md` and `reflect.md`. `skills/owo/references/rules.md` is the one rules file that every path that writes follows; each path calls owo for every deterministic step. One skill with paths loads one description into the host and keeps the shared rules beside the paths that use them. The entry file holds the checkpoint under its own heading, so every path names it. `skills/owo/references/glossary.md` holds the terms the skill uses; it is a relative symlink to `GLOSSARY.md`, so the README says to link the whole skill folder or to copy it with `cp -rL`. The binary embeds the files of `skills/owo/` and `GLOSSARY.md` (`guide.rs`), and `owo guide` and the MCP `guide` tool print them. So an agent that reaches owo only through the MCP server can read the rules of its task, and the text is the one of the same build.
+`skills/owo/` holds the one `owo` skill. Its short entry file `SKILL.md` sends the agent to the path for the task, each in `skills/owo/references/`: `embody.md`, `create.md`, `ingest.md` and `reflect.md`.
+
+`skills/owo/references/rules.md` is the one rules file that every path that writes follows; each path calls owo for every deterministic step. One skill with paths loads one description into the host and keeps the shared rules beside the paths that use them. The entry file holds the checkpoint under its own heading, so every path names it. `skills/owo/references/glossary.md` holds the terms the skill uses; it is a relative symlink to `GLOSSARY.md`, so the README says to link the whole skill folder or to copy it with `cp -rL`. The binary embeds the files of `skills/owo/` and `GLOSSARY.md` (`guide.rs`), and `owo guide` and the MCP `guide` tool print them. So an agent that reaches owo only through the MCP server can read the rules of its task, and the text is the one of the same build.
 
 ## Sync counts user turns
 
@@ -108,7 +114,9 @@ A path argument need not be UTF-8: the CLI hands the core the path as it got it 
 
 ## MCP calls the library
 
-The MCP server is `owo_core::mcp` in the core, a newline-delimited JSON-RPC loop with no MCP crate. It is a consumer of the operations, not of the CLI: each tool is an operation of `operations()`, and a tool call maps its JSON arguments into the operation's request, runs it, and returns the outcome. It parses nothing with clap, runs no CLI code and starts no child process. See [ADR-0005](adr/0005-typed-library-api.md) and [ADR-0002](adr/0002-small-dependency-set.md).
+The MCP server is `owo_core::mcp` in the core, a newline-delimited JSON-RPC loop with no MCP crate.
+
+It is a consumer of the operations, not of the CLI: each tool is an operation of `operations()`, and a tool call maps its JSON arguments into the operation's request, runs it, and returns the outcome. It parses nothing with clap, runs no CLI code and starts no child process. See [ADR-0005](adr/0005-typed-library-api.md) and [ADR-0002](adr/0002-small-dependency-set.md).
 
 The caller builds `Env` once and gives it to the server, with the server's own owo dir, config file, identities dir, identity and project as a `Select`; the `identity` and `project` arguments of a call replace the last two. A tool and a command with `--json` give the same envelope, from `Outcome::envelope`. The function `mcp::reply` answers one message; `serve` runs it on a reader and a writer, and `serve_http` on a listener.
 
@@ -126,7 +134,9 @@ The `--remote` mode is a small HTTP/1.1 loop over `std::net` in `serve_http`. Th
 
 ## ACP proxy passes lines through
 
-The ACP proxy is `owo_core::acp` in the core, a newline-delimited JSON-RPC proxy with no ACP crate and no conductor, on `std` threads. `Proxy::run` takes four streams: client input, client output, agent input and agent output. One thread copies client input to the agent, the calling thread copies agent output to the client, and a third thread stores turns, so a push never delays a line. When client input ends, the proxy closes agent input. When agent output ends, or a write to the client fails, the proxy stores the turns of the prompts that are still open and returns, with the error in the second case. Warning lines go to the writer given to `Proxy::new`; a failed push or context read is one warning line with the library text, which names no CLI command. For `owo acp` the binary starts the agent as a child process with its stderr inherited, passes the process stdin, stdout and stderr, and exits with the agent's code; when the client closed its stdout, it stops the agent and exits with an I/O error. The binary ignores SIGPIPE, so an agent that closes its stdin early does not kill it. The proxy uses the typed library calls and builds no command line, so a program that links the core can run it on its own streams. See [ADR-0005](adr/0005-typed-library-api.md).
+The ACP proxy is `owo_core::acp` in the core, a newline-delimited JSON-RPC proxy with no ACP crate and no conductor, on `std` threads. `Proxy::run` takes four streams: client input, client output, agent input and agent output.
+
+One thread copies client input to the agent, the calling thread copies agent output to the client, and a third thread stores turns, so a push never delays a line. When client input ends, the proxy closes agent input. When agent output ends, or a write to the client fails, the proxy stores the turns of the prompts that are still open and returns, with the error in the second case. Warning lines go to the writer given to `Proxy::new`; a failed push or context read is one warning line with the library text, which names no CLI command. For `owo acp` the binary starts the agent as a child process with its stderr inherited, passes the process stdin, stdout and stderr, and exits with the agent's code; when the client closed its stdout, it stops the agent and exits with an I/O error. The binary ignores SIGPIPE, so an agent that closes its stdin early does not kill it. The proxy uses the typed library calls and builds no command line, so a program that links the core can run it on its own streams. See [ADR-0005](adr/0005-typed-library-api.md).
 
 A line the proxy does not change is written as the bytes it read, in order, also when it is not JSON or names an unknown method. A line the proxy changes is parsed and written again as one JSON line. A line the JSON parser refuses, such as one with a lone surrogate escape, passes the same way and is not read for turns. At start the proxy resolves an identity (from `-i`, `OWO_IDENTITY` or the config) with `Identities::open`, loads it and checks the project, and lists the identities of the identities dir with `Identities::list`. When the identities dir has no identity, the proxy changes nothing and stores nothing. An identity with no folder, or a project that is not found, is a config error (exit 3) before the agent starts.
 
@@ -146,7 +156,9 @@ Turn ids: an assistant turn's id is its `messageId`. ACP gives `session/prompt` 
 
 ## ACP proxy runs the ingest in the background
 
-With `auto_ingest` on (see [[formats#Config resolution]]), the proxy runs the ingest of each sync run itself. When a push reports a run due, or a run still pending, the proxy starts an ingest agent in the background, with the text of that run's ingest prompt as the last argument of the ingest command, in the identities dir, with its stdin, stdout and stderr on the null device, so nothing of it reaches the client or the session. The prompt is the whole task: it points the agent at owo ingest and ends with the run's `owo sync done`. The proxy does not wait for the agent and does not call `sync done` itself. A start that fails, or an agent that exits with an error, is one warning line. An agent that exits, with any exit code, while its run is still pending is one warning line too, which names the session and the prompt as `<identity>/<prompt>`; an ingest command that cannot edit the identity or run `owo`, such as a bare `claude -p`, exits 0 this way. A check of the pending runs that fails after the agent exits is a warning line of its own.
+With `auto_ingest` on (see [[formats#Config resolution]]), the proxy runs the ingest of each sync run itself.
+
+When a push reports a run due, or a run still pending, the proxy starts an ingest agent in the background, with the text of that run's ingest prompt as the last argument of the ingest command, in the identities dir, with its stdin, stdout and stderr on the null device, so nothing of it reaches the client or the session. The prompt is the whole task: it points the agent at owo ingest and ends with the run's `owo sync done`. The proxy does not wait for the agent and does not call `sync done` itself. A start that fails, or an agent that exits with an error, is one warning line. An agent that exits, with any exit code, while its run is still pending is one warning line too, which names the session and the prompt as `<identity>/<prompt>`; an ingest command that cannot edit the identity or run `owo`, such as a bare `claude -p`, exits 0 this way. A check of the pending runs that fails after the agent exits is a warning line of its own.
 
 A dry run (`Options::dry_run`, `owo acp --dry-run`) starts no ingest agent, because the agent edits the identity.
 
@@ -164,11 +176,15 @@ The flags give the agent only what an ingest needs without a person to answer pr
 
 ## Writes are all or nothing
 
-Every file write goes through `write::Writes`: a temporary file `<name>.tmp` next to the file, synced, then a rename. The temporary file is made new, so an existing `<name>.tmp` or a symlink of that name fails the write and stays; it takes the mode of the file it replaces. A file the caller cannot write is refused before any write, and a symlink whose file is missing is an error, so no rename replaces the link. A command that writes several files builds one `Writes` and commits it once; the commit writes every temporary file before the first rename, and on an error it removes the temporary files, puts back the files it replaced, and removes the files and folders it made. `index` writes its stale files as one set; `stamp` its touched entries, the three `state.json` files and `persona/soul.json`; `sync start` the slice, the prompt and the sync cursor; `sync push` the stored turns with those; `export soulspec` the whole package; `new` its template files and folders, then its indexes, then its state files, and it removes the identity folder when a later step fails. `owo add project-readme` makes the project readme and its `notes/` folder together. The sync lock removes the `sessions/` folder it made in the identity folder when it is empty again, so a failed sync step leaves none. Migrate writes each file this way and keeps its own cleanup. See [ADR-0006](adr/0006-every-write-is-all-or-nothing.md).
+Every file write goes through `write::Writes`: a temporary file `<name>.tmp` next to the file, synced, then a rename.
+
+The temporary file is made new, so an existing `<name>.tmp` or a symlink of that name fails the write and stays; it takes the mode of the file it replaces. A file the caller cannot write is refused before any write, and a symlink whose file is missing is an error, so no rename replaces the link. A command that writes several files builds one `Writes` and commits it once; the commit writes every temporary file before the first rename, and on an error it removes the temporary files, puts back the files it replaced, and removes the files and folders it made. `index` writes its stale files as one set; `stamp` its touched entries, the three `state.json` files and `persona/soul.json`; `sync start` the slice, the prompt and the sync cursor; `sync push` the stored turns with those; `export soulspec` the whole package; `new` its template files and folders, then its indexes, then its state files, and it removes the identity folder when a later step fails. `owo add project-readme` makes the project readme and its `notes/` folder together. The sync lock removes the `sessions/` folder it made in the identity folder when it is empty again, so a failed sync step leaves none. Migrate writes each file this way and keeps its own cleanup. See [ADR-0006](adr/0006-every-write-is-all-or-nothing.md).
 
 ## Dry run keeps writes in memory
 
-A dry run ([[cli#Dry run]]) is a switch in the write layer, not a parameter of each command. The function `write::dry_run` runs a call with an empty list of kept targets for its thread. While the list is there, `Writes::commit` adds its targets to the list and writes nothing. The reads `write::read`, `write::read_to_string` and `write::exists` look in the list first, and `Identity::load` adds the kept `.md` files under its folder to the files it walks, also when the folder is not on disk. So `new`, which loads the identity it just wrote to build its indexes and state files, and `migrate`, which reads back the files of `new` and checks which targets exist, run to the end as in the real run. See [ADR-0007](adr/0007-a-dry-run-keeps-writes-in-memory.md).
+A dry run ([[cli#Dry run]]) is a switch in the write layer, not a parameter of each command. The function `write::dry_run` runs a call with an empty list of kept targets for its thread.
+
+While the list is there, `Writes::commit` adds its targets to the list and writes nothing. The reads `write::read`, `write::read_to_string` and `write::exists` look in the list first, and `Identity::load` adds the kept `.md` files under its folder to the files it walks, also when the folder is not on disk. So `new`, which loads the identity it just wrote to build its indexes and state files, and `migrate`, which reads back the files of `new` and checks which targets exist, run to the end as in the real run. See [ADR-0007](adr/0007-a-dry-run-keeps-writes-in-memory.md).
 
 Three steps write outside `Writes`, and each checks `write::dry` instead. In a dry run, `new` makes no identity folder and only checks that nothing is at its path, the sync lock is not taken, and the cleanup of `new` and `migrate` after an error does not run. The list goes away when the call returns or panics, so a panic in an MCP tool call leaves no dry run on the thread.
 
@@ -194,7 +210,9 @@ The session data are working files of one machine: locks, sync cursors, ingest p
 
 ## The ingest prompt names its interface
 
-An ingest must act on the identity that holds the sync cursor of its run. An agent can reach owo in two ways, and it can have both at once: the CLI on its own machine, and an MCP server that may serve other identities. So the prompt tells the agent to use the interface that gave it the run, and no other owo server or connector; the text is in `sync::run`.
+An ingest must act on the identity that holds the sync cursor of its run. An agent can reach owo in two ways, and it can have both at once: the CLI on its own machine, and an MCP server that may serve other identities.
+
+So the prompt tells the agent to use the interface that gave it the run, and no other owo server or connector; the text is in `sync::run`.
 
 - A local host has owo and the identities dir on its machine. Its ingest agent reads the prompt from the file and runs commands, each with the prefix `owo --identities-dir <dir> -i <slug>`, so a config or a variable of the agent's shell cannot point it at another identity.
 - A remote host reaches owo only through an MCP server. Its agent gets the prompt as `prompt_text` in a `sync_push` result and calls the tools of that server with `identity` set. The paths in the prompt are paths on the server, so the agent does not run its commands.

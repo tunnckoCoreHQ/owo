@@ -12,7 +12,9 @@ Exit codes: 0 success, 1 problems found (lint errors, exists, unknown template, 
 
 ## Dry run
 
-Each command that writes files takes `--dry-run`, and its MCP tool takes `dryRun`: `new`, `write`, `add`, `stamp`, `index`, `reflect done`, `persona change`, `export persona-card`, `export skill`, `export soulspec`, `sync start`, `sync push`, `sync done` and `migrate v1`. The command runs as usual, writes nothing, and reports what it would write. See [[decisions#Dry run keeps writes in memory]].
+Each command that writes files takes `--dry-run`, and its MCP tool takes `dryRun`.
+
+The commands are `new`, `write`, `add`, `stamp`, `index`, `reflect done`, `persona change`, `export persona-card`, `export skill`, `export soulspec`, `sync start`, `sync push`, `sync done` and `migrate v1`. The command runs as usual, writes nothing, and reports what it would write. See [[decisions#Dry run keeps writes in memory]].
 
 - The list names each file the command would write, and before it each folder the command would make for it, once each, in write order. A folder ends in `/`. A path is the one the command would write: the request path joined onto the identities dir or the working folder.
 - With `--json` the envelope is the one of the real run, with `would_write` after `errors`: `{ "ok", "data", "warnings", "errors", "would_write" }`.
