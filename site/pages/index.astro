@@ -19,10 +19,10 @@ const logo = { svg: faceSvg, alt: "owo", href: "/", text: "" };
 const navigation = {
   ...data.navigation,
   actions: [
-    ...(data.navigation.actions ?? []),
     { href: "https://crates.io/crates/owo-cli", label: "owo-cli" },
     { href: "https://crates.io/crates/owo-core", label: "owo-core" },
     { href: repository, label: "GitHub" },
+    ...(data.navigation.actions ?? []),
   ],
 };
 
