@@ -44,7 +44,7 @@ const scopes = [
 const steps = [
   {
     name: "Load",
-    text: "When a chat starts, your app loads who the agent is, what it remembers, and where it stands now.",
+    text: "When a chat starts, your app gives the agent its identity: who it is, what it remembers, and where it stands now.",
     command: "owo context",
   },
   {
@@ -73,12 +73,12 @@ const steps = [
 const hosts = [
   {
     name: "Claude Code",
-    text: "One hook loads the agent when a chat starts, and another hands each reply to owo.",
+    text: "One hook gives the agent its identity when a chat starts, and another hands each reply to owo.",
     command: "owo sync start --format claude-jsonl",
   },
   {
     name: "Any ACP agent",
-    text: "Run the agent behind the owo proxy. The proxy loads who the agent is and records the chat.",
+    text: "Run the agent behind the owo proxy. The proxy gives the agent its identity and records the chat.",
     command: "owo acp -- <agent command>",
   },
   {
@@ -88,12 +88,12 @@ const hosts = [
   },
   {
     name: "Agents that load skills",
-    text: "The owo skill teaches the agent how to be itself, write down what happened, and reflect. An agent with no skills reads it from the binary.",
+    text: "The owo skill tells the agent how to create an identity, take it on in a chat, write each chat into it, and reflect. An agent with no skills reads the same text from the binary.",
     command: "owo guide",
   },
   {
     name: "Other formats",
-    text: "Export the agent as a Character Card V2 or V3, a SoulSpec package, or a skill.",
+    text: "Export the identity as a Character Card V2 or V3, a SoulSpec package, or a skill that loads it.",
     command: "owo export persona-card",
   },
 ];
@@ -153,7 +153,7 @@ const session = [
 
         <div class="actions">
           <a class="button primary" href="/docs/guide/install">Get started</a>
-          <a class="button quiet" href={repository}>GitHub</a>
+          <a class="button work" href={repository}>GitHub</a>
           <div class="install">
             <span class="prompt" aria-hidden="true">$</span>
             <code>{installCommand}</code>
@@ -516,19 +516,34 @@ the drying, the cooling, the night between a sketch and a decision.</span>
     transform: scale(0.97);
   }
 
+  /* Every control in a row of actions has the same height, the same pill shape and a 1px border. */
   .button.primary {
+    border-color: var(--owo-persona);
     background: var(--owo-persona);
+    color: var(--owo-night);
+  }
+
+  .button.work {
+    border-color: var(--owo-work);
+    background: var(--owo-work);
     color: var(--owo-night);
   }
 
   .button.quiet {
     border-color: var(--owo-line);
+    background: var(--owo-surface);
     color: var(--owo-paper);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .button.primary:hover {
+      border-color: color-mix(in oklab, var(--owo-persona), white 18%);
       background: color-mix(in oklab, var(--owo-persona), white 18%);
+    }
+
+    .button.work:hover {
+      border-color: color-mix(in oklab, var(--owo-work), white 18%);
+      background: color-mix(in oklab, var(--owo-work), white 18%);
     }
 
     .button.quiet:hover {
@@ -542,8 +557,9 @@ the drying, the cooling, the night between a sketch and a decision.</span>
     align-items: center;
     min-width: 0;
     height: 2.875rem;
-    padding-inline: 1rem 0.25rem;
-    border-radius: 0.875rem;
+    padding-inline: 1.25rem 0.25rem;
+    border: 1px solid var(--owo-line);
+    border-radius: 999px;
     background: var(--owo-surface);
     font-size: 0.875rem;
   }
@@ -569,10 +585,10 @@ the drying, the cooling, the night between a sketch and a decision.</span>
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 2.375rem;
-    height: 2.375rem;
+    width: 2.25rem;
+    height: 2.25rem;
     margin-inline-start: auto;
-    border-radius: 0.625rem;
+    border-radius: 999px;
     color: var(--owo-dusk);
     cursor: pointer;
     touch-action: manipulation;
