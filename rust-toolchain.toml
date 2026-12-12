@@ -1,6 +1,3 @@
-# The Rust toolchain of the crate, for rustup and CI. Keep the CircleCI image
-# in .circleci/config.yml on the same version.
 [toolchain]
-channel = "1.99.1"
-profile = "minimal"
+channel = "stable"
 components = ["clippy", "rustfmt"]

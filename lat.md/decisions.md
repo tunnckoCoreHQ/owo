@@ -1,14 +1,14 @@
 # Decisions
 
-Implementation decisions and how they shape current behavior. The ADRs in `docs/adr/` record the general decisions; a section links the ADR that covers it.
+Implementation decisions and how they shape current behavior. The ADRs in `lat.md/adr/` record the general decisions; a section links the ADR that covers it.
 
 ## Path decides kind
 
-The entry kind comes from its path, and frontmatter `type` must agree. One source of truth for placement keeps `add`, `lint` and `index` consistent. Both directions of the map live in `identity.rs`; see [[architecture#Loading an identity]]. See [ADR-0001](../docs/adr/0001-identity-is-plain-markdown-files.md).
+The entry kind comes from its path, and frontmatter `type` must agree. One source of truth for placement keeps `add`, `lint` and `index` consistent. Both directions of the map live in `identity.rs`; see [[architecture#Loading an identity]]. See [ADR-0001](adr/0001-identity-is-plain-markdown-files.md).
 
 ## Generated files carry no dates
 
-Indexes and the timeline depend only on entry content, so `owo index --check` and the `generated` lint rule compare byte for byte. See [ADR-0001](../docs/adr/0001-identity-is-plain-markdown-files.md).
+Indexes and the timeline depend only on entry content, so `owo index --check` and the `generated` lint rule compare byte for byte. See [ADR-0001](adr/0001-identity-is-plain-markdown-files.md).
 
 ## Stamp touches frontmatter
 
@@ -22,11 +22,11 @@ Identifier values are matched as exact substrings across every file. The check i
 
 ## Templates in the binary
 
-Templates are compiled in with `include_str!` so the binary works with no install step; a file in the templates dir overrides one; see [[formats#Templates]]. See [ADR-0002](../docs/adr/0002-small-dependency-set.md).
+Templates are compiled in with `include_str!` so the binary works with no install step; a file in the templates dir overrides one; see [[formats#Templates]]. See [ADR-0002](adr/0002-small-dependency-set.md).
 
 ## Search is in-crate BM25
 
-`owo search` is about 100 lines of BM25 in `search.rs` over a few hundred files, rebuilt per call. It adds no dependency and no cache, and an identity stays small enough that a scan takes milliseconds. See [ADR-0002](../docs/adr/0002-small-dependency-set.md).
+`owo search` is about 100 lines of BM25 in `search.rs` over a few hundred files, rebuilt per call. It adds no dependency and no cache, and an identity stays small enough that a scan takes milliseconds. See [ADR-0002](adr/0002-small-dependency-set.md).
 
 Title and aliases count three times, summary twice, body once. A query equal to a title or alias ranks that entry first. Each hit reports the body line with the most query terms (top-level headings skipped), else the best frontmatter line. Tantivy fits if identities grow past a few thousand files.
 
@@ -42,7 +42,7 @@ The flag for IDENTITY is `--id`, not `--identity`. The global `-i/--identity` fl
 
 ## Examples are built with owo
 
-`examples/nicole` and `examples/reviewer` were scaffolded with `owo new` and `owo add`, filled by hand, then indexed and stamped, and a first reflection was recorded. `crates/cli/tests/examples.rs` checks they stay lint clean and current.
+`examples/nicole` and `examples/reviewer` were scaffolded with `owo new` and `owo add`, filled by hand, then indexed and stamped, and a first reflection was recorded. `crates/owo-cli/tests/examples.rs` checks they stay lint clean and current.
 
 ## Changes read Git, else stamps
 
@@ -64,7 +64,7 @@ Lint's wikilink rules and orphan check call `find::raw_wikilinks` and `find::orp
 
 ## Skills live in the repo
 
-`skills/owo/` holds the one `owo` skill. Its short entry file `SKILL.md` sends the agent to the path for the task, each in `skills/owo/references/`: `embody.md`, `create.md`, `ingest.md` and `reflect.md`. `skills/owo/references/rules.md` is the one rules file that every path that writes follows; each path calls owo for every deterministic step. One skill with paths loads one description into the host and keeps the shared rules beside the paths that use them. The entry file holds the checkpoint under its own heading, so every path names it. `skills/owo/references/glossary.md` holds the terms the skill uses; it is a relative symlink to `GLOSSARY.md`, so the README says to link the whole skill folder or to copy it with `cp -rL`. The four older skills stay in `_skills/` for reference; nothing links to them. The binary embeds the files of `skills/owo/` and `GLOSSARY.md` (`guide.rs`), and `owo guide` and the MCP `guide` tool print them. So an agent that reaches owo only through the MCP server can read the rules of its task, and the text is the one of the same build.
+`skills/owo/` holds the one `owo` skill. Its short entry file `SKILL.md` sends the agent to the path for the task, each in `skills/owo/references/`: `embody.md`, `create.md`, `ingest.md` and `reflect.md`. `skills/owo/references/rules.md` is the one rules file that every path that writes follows; each path calls owo for every deterministic step. One skill with paths loads one description into the host and keeps the shared rules beside the paths that use them. The entry file holds the checkpoint under its own heading, so every path names it. `skills/owo/references/glossary.md` holds the terms the skill uses; it is a relative symlink to `GLOSSARY.md`, so the README says to link the whole skill folder or to copy it with `cp -rL`. The binary embeds the files of `skills/owo/` and `GLOSSARY.md` (`guide.rs`), and `owo guide` and the MCP `guide` tool print them. So an agent that reaches owo only through the MCP server can read the rules of its task, and the text is the one of the same build.
 
 ## Sync counts user turns
 
@@ -78,7 +78,7 @@ While a run is pending, new user turns count from its end, so the turns that fol
 
 `owo migrate v1` does only file moves and frontmatter fills; judgment work goes to a printed checklist.
 
-It builds a fresh identity with `owo new`, copies persona files (STYLE becomes VOICE; `crates/cli/tests/migrate.rs` checks that VOICE holds the v1 STYLE text, since `owo new` makes a VOICE of its own), adds missing frontmatter fields to world files (a body `## Sources` section joins `sources`, its links an insight's `evidence`), splits `conflicts.md` by `##`, copies `sources/`, then indexes and stamps. It reports files with no home and prints the judgment work as a checklist.
+It builds a fresh identity with `owo new`, copies persona files (STYLE becomes VOICE; `crates/owo-cli/tests/migrate.rs` checks that VOICE holds the v1 STYLE text, since `owo new` makes a VOICE of its own), adds missing frontmatter fields to world files (a body `## Sources` section joins `sources`, its links an insight's `evidence`), splits `conflicts.md` by `##`, copies `sources/`, then indexes and stamps. It reports files with no home and prints the judgment work as a checklist.
 
 Migrate never overwrites: a file whose target already exists is reported as skipped, including files under `sources/`, which is copied with its subfolders. v1 `index.md` files are dropped, since owo generates its own, and a status outside canon, disputed and superseded becomes canon. An event file named only by a date takes its slug from its title. A daily log is named `<date>_<slug>.md` with the slug of its title (its frontmatter title, else its first heading, else the rest of the v1 file name or the date), and a second v1 file for a day that already has a daily log is skipped. A file whose frontmatter does not parse is reported as skipped and not written. When migrate fails partway, it removes the identity folder it created, so a rerun starts clean.
 
@@ -86,7 +86,7 @@ A v1 location folder becomes `life/locations/<slug>/`: its `overview.md`, `index
 
 ## PNG persona cards without image crates
 
-Embedding a persona card only appends `tEXt` chunks before `IEND`, so `export.rs` walks PNG chunks with a small CRC32 and base64 instead of an image dependency. See [ADR-0002](../docs/adr/0002-small-dependency-set.md).
+Embedding a persona card only appends `tEXt` chunks before `IEND`, so `export.rs` walks PNG chunks with a small CRC32 and base64 instead of an image dependency. See [ADR-0002](adr/0002-small-dependency-set.md).
 
 ## Working project versus project filter
 
@@ -100,7 +100,7 @@ A filter hides results, so it comes from the command line and never from the env
 
 Switch arguments accept only JSON booleans. A string such as `"true"` is a usage error, so a malformed `dryRun` cannot cause writes.
 
-Each request type in `crates/core/src/request.rs` reads itself with `Request::read`, and each read declares one field with its name, type, help text, default, allowed values and rules, so a field name is written once. The `Reader` method of the read sets the field type, such as a day for `Reader::day`, a switch for `Reader::flag` and a JSON array for `Reader::json`, so the type is written once too. `Reader::words` also makes its field positional, and `Field::positional` marks the other positionals. A `Field` takes only its name and help text. The CLI builds its flags from the fields and the MCP server its parameters, and both hand their arguments to the core as JSON values, so a new option is one new read. A field name of two words is in camelCase, which is also its MCP parameter name, and the CLI writes its flag in kebab-case: the field `dryRun` is the flag `--dry-run`. The rules (`range`, `conflicts`, `requires`) are declared once, on the fields. Each typed function checks its request against them with `Request::check`, which reads the request through the same declarations, so a program that builds a request by hand, the MCP server and the CLI all get the same check, and a broken rule is a usage error, never a crash. The CLI also gives the declarations to clap, which checks them again before the call, so a bad flag keeps clap's error and usage text. See [ADR-0005](../docs/adr/0005-typed-library-api.md).
+Each request type in `crates/owo-core/src/request.rs` reads itself with `Request::read`, and each read declares one field with its name, type, help text, default, allowed values and rules, so a field name is written once. The `Reader` method of the read sets the field type, such as a day for `Reader::day`, a switch for `Reader::flag` and a JSON array for `Reader::json`, so the type is written once too. `Reader::words` also makes its field positional, and `Field::positional` marks the other positionals. A `Field` takes only its name and help text. The CLI builds its flags from the fields and the MCP server its parameters, and both hand their arguments to the core as JSON values, so a new option is one new read. A field name of two words is in camelCase, which is also its MCP parameter name, and the CLI writes its flag in kebab-case: the field `dryRun` is the flag `--dry-run`. The rules (`range`, `conflicts`, `requires`) are declared once, on the fields. Each typed function checks its request against them with `Request::check`, which reads the request through the same declarations, so a program that builds a request by hand, the MCP server and the CLI all get the same check, and a broken rule is a usage error, never a crash. The CLI also gives the declarations to clap, which checks them again before the call, so a bad flag keeps clap's error and usage text. See [ADR-0005](adr/0005-typed-library-api.md).
 
 The core's error text and field help name fields, such as `until` or `out`, and no flag, environment variable, command or exit code. The CLI words a typed `Fault` in its own terms: the flag (`--until`), the `owo` command to run next, and the help lines that name stdin, exit codes or other flags.
 
@@ -108,7 +108,7 @@ A path argument need not be UTF-8: the CLI hands the core the path as it got it 
 
 ## MCP calls the library
 
-The MCP server is `owo_core::mcp` in the core, a newline-delimited JSON-RPC loop with no MCP crate. It is a consumer of the operations, not of the CLI: each tool is an operation of `operations()`, and a tool call maps its JSON arguments into the operation's request, runs it, and returns the outcome. It parses nothing with clap, runs no CLI code and starts no child process. See [ADR-0005](../docs/adr/0005-typed-library-api.md) and [ADR-0002](../docs/adr/0002-small-dependency-set.md).
+The MCP server is `owo_core::mcp` in the core, a newline-delimited JSON-RPC loop with no MCP crate. It is a consumer of the operations, not of the CLI: each tool is an operation of `operations()`, and a tool call maps its JSON arguments into the operation's request, runs it, and returns the outcome. It parses nothing with clap, runs no CLI code and starts no child process. See [ADR-0005](adr/0005-typed-library-api.md) and [ADR-0002](adr/0002-small-dependency-set.md).
 
 The caller builds `Env` once and gives it to the server, with the server's own owo dir, config file, identities dir, identity and project as a `Select`; the `identity` and `project` arguments of a call replace the last two. A tool and a command with `--json` give the same envelope, from `Outcome::envelope`. The function `mcp::reply` answers one message; `serve` runs it on a reader and a writer, and `serve_http` on a listener.
 
@@ -126,7 +126,7 @@ The `--remote` mode is a small HTTP/1.1 loop over `std::net` in `serve_http`. Th
 
 ## ACP proxy passes lines through
 
-The ACP proxy is `owo_core::acp` in the core, a newline-delimited JSON-RPC proxy with no ACP crate and no conductor, on `std` threads. `Proxy::run` takes four streams: client input, client output, agent input and agent output. One thread copies client input to the agent, the calling thread copies agent output to the client, and a third thread stores turns, so a push never delays a line. When client input ends, the proxy closes agent input. When agent output ends, or a write to the client fails, the proxy stores the turns of the prompts that are still open and returns, with the error in the second case. Warning lines go to the writer given to `Proxy::new`; a failed push or context read is one warning line with the library text, which names no CLI command. For `owo acp` the binary starts the agent as a child process with its stderr inherited, passes the process stdin, stdout and stderr, and exits with the agent's code; when the client closed its stdout, it stops the agent and exits with an I/O error. The binary ignores SIGPIPE, so an agent that closes its stdin early does not kill it. The proxy uses the typed library calls and builds no command line, so a program that links the core can run it on its own streams. See [ADR-0005](../docs/adr/0005-typed-library-api.md).
+The ACP proxy is `owo_core::acp` in the core, a newline-delimited JSON-RPC proxy with no ACP crate and no conductor, on `std` threads. `Proxy::run` takes four streams: client input, client output, agent input and agent output. One thread copies client input to the agent, the calling thread copies agent output to the client, and a third thread stores turns, so a push never delays a line. When client input ends, the proxy closes agent input. When agent output ends, or a write to the client fails, the proxy stores the turns of the prompts that are still open and returns, with the error in the second case. Warning lines go to the writer given to `Proxy::new`; a failed push or context read is one warning line with the library text, which names no CLI command. For `owo acp` the binary starts the agent as a child process with its stderr inherited, passes the process stdin, stdout and stderr, and exits with the agent's code; when the client closed its stdout, it stops the agent and exits with an I/O error. The binary ignores SIGPIPE, so an agent that closes its stdin early does not kill it. The proxy uses the typed library calls and builds no command line, so a program that links the core can run it on its own streams. See [ADR-0005](adr/0005-typed-library-api.md).
 
 A line the proxy does not change is written as the bytes it read, in order, also when it is not JSON or names an unknown method. A line the proxy changes is parsed and written again as one JSON line. A line the JSON parser refuses, such as one with a lone surrogate escape, passes the same way and is not read for turns. At start the proxy resolves an identity (from `-i`, `OWO_IDENTITY` or the config) with `Identities::open`, loads it and checks the project, and lists the identities of the identities dir with `Identities::list`. When the identities dir has no identity, the proxy changes nothing and stores nothing. An identity with no folder, or a project that is not found, is a config error (exit 3) before the agent starts.
 
@@ -164,11 +164,11 @@ The flags give the agent only what an ingest needs without a person to answer pr
 
 ## Writes are all or nothing
 
-Every file write goes through `write::Writes`: a temporary file `<name>.tmp` next to the file, synced, then a rename. The temporary file is made new, so an existing `<name>.tmp` or a symlink of that name fails the write and stays; it takes the mode of the file it replaces. A file the caller cannot write is refused before any write, and a symlink whose file is missing is an error, so no rename replaces the link. A command that writes several files builds one `Writes` and commits it once; the commit writes every temporary file before the first rename, and on an error it removes the temporary files, puts back the files it replaced, and removes the files and folders it made. `index` writes its stale files as one set; `stamp` its touched entries, the three `state.json` files and `persona/soul.json`; `sync start` the slice, the prompt and the sync cursor; `sync push` the stored turns with those; `export soulspec` the whole package; `new` its template files and folders, then its indexes, then its state files, and it removes the identity folder when a later step fails. `owo add project-readme` makes the project readme and its `notes/` folder together. The sync lock removes the `sessions/` folder it made in the identity folder when it is empty again, so a failed sync step leaves none. Migrate writes each file this way and keeps its own cleanup. See [ADR-0006](../docs/adr/0006-every-write-is-all-or-nothing.md).
+Every file write goes through `write::Writes`: a temporary file `<name>.tmp` next to the file, synced, then a rename. The temporary file is made new, so an existing `<name>.tmp` or a symlink of that name fails the write and stays; it takes the mode of the file it replaces. A file the caller cannot write is refused before any write, and a symlink whose file is missing is an error, so no rename replaces the link. A command that writes several files builds one `Writes` and commits it once; the commit writes every temporary file before the first rename, and on an error it removes the temporary files, puts back the files it replaced, and removes the files and folders it made. `index` writes its stale files as one set; `stamp` its touched entries, the three `state.json` files and `persona/soul.json`; `sync start` the slice, the prompt and the sync cursor; `sync push` the stored turns with those; `export soulspec` the whole package; `new` its template files and folders, then its indexes, then its state files, and it removes the identity folder when a later step fails. `owo add project-readme` makes the project readme and its `notes/` folder together. The sync lock removes the `sessions/` folder it made in the identity folder when it is empty again, so a failed sync step leaves none. Migrate writes each file this way and keeps its own cleanup. See [ADR-0006](adr/0006-every-write-is-all-or-nothing.md).
 
 ## Dry run keeps writes in memory
 
-A dry run ([[cli#Dry run]]) is a switch in the write layer, not a parameter of each command. The function `write::dry_run` runs a call with an empty list of kept targets for its thread. While the list is there, `Writes::commit` adds its targets to the list and writes nothing. The reads `write::read`, `write::read_to_string` and `write::exists` look in the list first, and `Identity::load` adds the kept `.md` files under its folder to the files it walks, also when the folder is not on disk. So `new`, which loads the identity it just wrote to build its indexes and state files, and `migrate`, which reads back the files of `new` and checks which targets exist, run to the end as in the real run. See [ADR-0007](../docs/adr/0007-a-dry-run-keeps-writes-in-memory.md).
+A dry run ([[cli#Dry run]]) is a switch in the write layer, not a parameter of each command. The function `write::dry_run` runs a call with an empty list of kept targets for its thread. While the list is there, `Writes::commit` adds its targets to the list and writes nothing. The reads `write::read`, `write::read_to_string` and `write::exists` look in the list first, and `Identity::load` adds the kept `.md` files under its folder to the files it walks, also when the folder is not on disk. So `new`, which loads the identity it just wrote to build its indexes and state files, and `migrate`, which reads back the files of `new` and checks which targets exist, run to the end as in the real run. See [ADR-0007](adr/0007-a-dry-run-keeps-writes-in-memory.md).
 
 Three steps write outside `Writes`, and each checks `write::dry` instead. In a dry run, `new` makes no identity folder and only checks that nothing is at its path, the sync lock is not taken, and the cleanup of `new` and `migrate` after an error does not run. The list goes away when the call returns or panics, so a panic in an MCP tool call leaves no dry run on the thread.
 
@@ -176,7 +176,7 @@ At the end, `write::dry_run` turns the kept targets into the list of paths. For 
 
 ## One owo dir, and no local config
 
-owo finds one owo dir, then the global config in it, then the identities dir and the templates dir, which the config can set; the order and the names are in [[formats#Config resolution]]. See [ADR-0008](../docs/adr/0008-one-owo-dir-and-whole-identity-folders.md).
+owo finds one owo dir, then the global config in it, then the identities dir and the templates dir, which the config can set; the order and the names are in [[formats#Config resolution]]. See [ADR-0008](adr/0008-one-owo-dir-and-whole-identity-folders.md).
 
 The config is found before the folders it sets, so `identities_dir` in it works. A path in the config starts at the folder of the config file, so a config and the folders beside it move together. The config holds the settings of one machine (the ingest command, the run size), so it is not inside the identities dir, which people copy and commit.
 
@@ -186,7 +186,7 @@ The library needs the owo dir even when a caller gives the identities dir, becau
 
 ## Sources and sessions live in the identity folder
 
-Each identity folder holds its raw material in `sources/` and the session data of its sync in `sessions/`; see [[formats#Identity layout]] and [ADR-0008](../docs/adr/0008-one-owo-dir-and-whole-identity-folders.md). A copy of the folder is then the whole identity, with every file its entries cite.
+Each identity folder holds its raw material in `sources/` and the session data of its sync in `sessions/`; see [[formats#Identity layout]] and [ADR-0008](adr/0008-one-owo-dir-and-whole-identity-folders.md). A copy of the folder is then the whole identity, with every file its entries cite.
 
 No file in the two folders is an entry, and a slice and an ingest prompt are Markdown files. So one list, `identity::NOT_ENTRIES`, names the two folders, and two places read it. `Identity::load` does not walk them, and it drops the files a dry run kept under them. `git::run_on_entries` adds both as excluded paths to each Git call that lists files, which are the log of `owo changes` and the two calls of `git::dirty`. So `changes`, `lint --changed`, `search`, `resolve` and the lint rules never see a slice or a session file, with a `.gitignore` or without one.
 
@@ -199,4 +199,4 @@ An ingest must act on the identity that holds the sync cursor of its run. An age
 - A local host has owo and the identities dir on its machine. Its ingest agent reads the prompt from the file and runs commands, each with the prefix `owo --identities-dir <dir> -i <slug>`, so a config or a variable of the agent's shell cannot point it at another identity.
 - A remote host reaches owo only through an MCP server. Its agent gets the prompt as `prompt_text` in a `sync_push` result and calls the tools of that server with `identity` set. The paths in the prompt are paths on the server, so the agent does not run its commands.
 
-For a remote host every step must work through MCP alone. The reply of `sync_push` has `slice_text` and `prompt_text` whenever the session has a pending run, not only in the push that makes it, so an agent that starts later can still do the ingest. The `guide` tool gives the skill text that the prompt points at; see [[decisions#Skills live in the repo]]. `crates/cli/tests/mcp.rs` runs one sync run from push to done over the MCP server only.
+For a remote host every step must work through MCP alone. The reply of `sync_push` has `slice_text` and `prompt_text` whenever the session has a pending run, not only in the push that makes it, so an agent that starts later can still do the ingest. The `guide` tool gives the skill text that the prompt points at; see [[decisions#Skills live in the repo]]. `crates/owo-cli/tests/mcp.rs` runs one sync run from push to done over the MCP server only.

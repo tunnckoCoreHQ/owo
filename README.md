@@ -5,7 +5,7 @@ owo means "one world, one identity". It is a CLI for living agent identities. Ea
 ## Install
 
 ```sh
-cargo install --path crates/cli
+cargo install --path crates/owo-cli
 ```
 
 ## Use
@@ -31,7 +31,7 @@ Run `owo config` to see each path and where it comes from.
 
 ## Skills
 
-The `skills/owo/` folder holds the owo skill. Its entry file sends the agent to the path for the task: embody, owo create, owo ingest or owo reflect. Link the whole folder into the Host's skills folder, for example `ln -s "$PWD/skills/owo" ~/.claude/skills/owo` for Claude Code, or copy it with links dereferenced: `cp -rL skills/owo ~/.claude/skills/owo`. The file `references/glossary.md` in it is a relative symlink to the `GLOSSARY.md` of the repo, so a plain `cp -r` breaks it. The four older skills are in `_skills/` for reference. An agent with no skills folder reads the same text with `owo guide`, or with the `guide` tool of the owo MCP server.
+The `skills/owo/` folder holds the owo skill. Its entry file sends the agent to the path for the task: embody, owo create, owo ingest or owo reflect. Link the whole folder into the Host's skills folder, for example `ln -s "$PWD/skills/owo" ~/.claude/skills/owo` for Claude Code, or copy it with links dereferenced: `cp -rL skills/owo ~/.claude/skills/owo`. The file `references/glossary.md` in it is a relative symlink to the `GLOSSARY.md` of the repo, so a plain `cp -r` breaks it. An agent with no skills folder reads the same text with `owo guide`, or with the `guide` tool of the owo MCP server.
 
 ## Sync hook
 

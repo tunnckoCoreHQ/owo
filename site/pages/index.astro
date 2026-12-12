@@ -1,0 +1,415 @@
+---
+import { Code } from "astro:components";
+import Icon from "blume/components/Icon.astro";
+import PageLayout from "blume/components/layout/PageLayout.astro";
+import data from "blume:data";
+import { cn } from "cn";
+import { Button, buttonVariants } from "#components/ui/button";
+import { Card, CardContent } from "#components/ui/card";
+
+const { config } = data;
+
+const repository = "https://github.com/tunnckoCoreHQ/orckales";
+const installCommand = "cargo install --locked orckales-cli cargo-mutants";
+
+// The code of each part is from the oracle in `docs/guide/property.md`.
+const parts = [
+  {
+    name: "Model",
+    text: "Predicts the result without production.",
+    code: `fn model(&self, input: &String, _trace: &Trace) -> String {
+    input
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect::<Vec<_>>()
+        .join("-")
+}`,
+  },
+  {
+    name: "Driver",
+    text: "Runs real production and records what a caller can see.",
+    code: `fn driver(&self, input: &String, observe: &mut Observer) {
+    observe.observe("slug", slugify(input));
+}`,
+  },
+  {
+    name: "Check",
+    text: "Compares the two. Only the check can fail a law.",
+    code: `fn check(&self, _input: &String, trace: &Trace, expected: &String) -> Verdict {
+    differs("slug", "slug text", trace.first("slug"), Some(expected))
+}`,
+  },
+  {
+    name: "Calibration",
+    text: "Plants a wrong answer that the check must reject.",
+    code: `.calibrate_trace(
+    "another slug",
+    "slug text",
+    HistoryRef::Fixed("two words"),
+    |trace, _| trace.replace("slug", "another-slug"),
+)`,
+  },
+];
+
+const additions = [
+  {
+    name: "A law record on every property",
+    text: "The statement, its authority, its limits, and the production code the property owns. A property without one does not run.",
+  },
+  {
+    name: "Calibration",
+    text: "A planted wrong answer that the check must reject under the named law. A property without a calibration does not compile.",
+  },
+  {
+    name: "Reach",
+    text: "Declared states that constructed histories must enter, so a law is tested where it matters.",
+  },
+  {
+    name: "Ownership",
+    text: "The gap check judges a mutant only with the properties that own its code.",
+  },
+  {
+    name: "The law that rejected each mutant",
+    text: "A panic, a timeout, and a random hit are gaps, not kills.",
+  },
+  {
+    name: "A work bound",
+    text: "A mutant that only removes a fast path gives the same answers. It still fails, under the law of the work bound.",
+  },
+];
+
+const gaps = [
+  { kind: "function", text: "src/parcel.rs#fee" },
+  { kind: "gap", class: "not-observed", text: "L9 ma6b9fea3 replace > with >= in fee" },
+  { kind: "gap", class: "unreached", text: "L10 m18e960e2 replace + with * in fee" },
+  { kind: "function", text: "src/parcel.rs#signature" },
+  { kind: "gap", class: "not-judged", text: "L18 m928f6cab replace signature -> bool with true" },
+  { kind: "function", text: "src/prices.rs#in_order" },
+  { kind: "gap", class: "extra-work", text: "L17 m627fdb14 replace in_order -> bool with false" },
+];
+
+const agentCommands = [
+  { command: "cargo orckales skill", note: "the entry skill, which names every other skill" },
+  { command: "cargo orckales docs gaps", note: "every flag, output line, class, and exit code" },
+  { command: `curl -H "Accept: text/markdown" ${config.site}/docs`, note: "each page of this site as Markdown" },
+];
+
+// The column of the header and the footer of Blume: 81rem of content in the 84rem layout of `theme.css`.
+const shell = "mx-auto w-[min(100%_-_2rem,81rem)] md:w-[min(100%_-_3rem,81rem)]";
+const band = cn(shell, "border-t border-border py-16 lg:py-24");
+const split = "grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16";
+const heading = "max-w-[24ch] font-display text-[clamp(1.625rem,3.5vw,2.25rem)] font-bold leading-[1.15] tracking-[-0.02em] text-balance";
+const intro = "mt-4 max-w-[60ch] leading-relaxed text-muted-foreground text-pretty";
+const more = "mt-6 inline-block border-b border-primary/40 font-semibold text-primary transition-colors duration-150 hover:border-primary";
+const action = "h-11 rounded-xl px-5 text-[0.9375rem] font-semibold touch-manipulation transition-[transform,box-shadow,background-color,border-color] duration-150 ease-out active:scale-[0.97] [-webkit-tap-highlight-color:transparent]";
+const panel = "gap-0 py-0 text-[0.8125rem] ring-border";
+const screen = "overflow-x-auto px-(--card-spacing) py-4 font-mono leading-[1.7]";
+---
+
+<PageLayout
+  site={{ title: config.title, description: config.description }}
+  logo={config.logo}
+  banner={config.banner}
+  analytics={config.analytics}
+  navigation={data.navigation}
+  favicon={config.favicon}
+  fontCssVars={data.fontCssVars}
+  themeMode={config.theme.mode}
+  searchEnabled={config.search.enabled}
+  siteUrl={config.site}
+  ogEnabled={config.og.enabled}
+  transparentHeader
+  page={{ title: "Orckales: oracle testing for Rust", description: config.description }}
+>
+  <div class="home tide pb-12">
+    <section class="hero -mt-16 overflow-clip pt-16">
+      <div class={cn(shell, "grid items-center gap-x-16 gap-y-8 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-20 lg:pb-24")}>
+        <div class="emblem relative w-40 sm:w-52 lg:col-start-2 lg:row-start-1 lg:w-88">
+          <span class="ping" aria-hidden="true"></span>
+          <img
+            class="mark relative h-auto w-full"
+            src="/icon.svg"
+            alt="The Orckales logo: an orca that curls around an eye"
+            width="347"
+            height="284"
+            fetchpriority="high"
+          />
+        </div>
+
+        <div class="lg:col-start-1 lg:row-start-1">
+          <h1 class="font-display text-[clamp(2.5rem,7vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.035em] text-balance">
+            State a law. Prove that your tests enforce it.
+          </h1>
+          <p class="mt-6 max-w-[60ch] text-lg leading-relaxed text-muted-foreground text-pretty">
+            Orckales tests Rust code against the promises it makes. Then it changes your production code, one mutant at a
+            time, and reports each change that no law rejects.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap lg:col-span-2">
+          <a class={cn(buttonVariants(), action, "primary")} href="/docs/guide/install">Get started</a>
+          <a class={cn(buttonVariants({ variant: "outline" }), action)} href={repository}>GitHub</a>
+          <div class="flex h-11 w-full min-w-0 items-center gap-1 rounded-xl border border-border bg-card ps-4 pe-1 font-mono text-[0.8125rem] sm:w-auto">
+            <span class="text-primary select-none" aria-hidden="true">$</span>
+            <code class="command min-w-0 overflow-x-auto ps-2 pe-4 whitespace-nowrap">{installCommand}</code>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="grid shrink-0 touch-manipulation text-muted-foreground transition-[transform,color,background-color] duration-150 ease-out active:scale-[0.97] [-webkit-tap-highlight-color:transparent]"
+              aria-label="Copy the install command"
+              data-copy={installCommand}
+            >
+              <Icon class="col-start-1 row-start-1 transition-opacity duration-150 group-data-copied/button:opacity-0" name="copy" />
+              <Icon class="col-start-1 row-start-1 text-primary opacity-0 transition-opacity duration-150 group-data-copied/button:opacity-100" name="check" />
+            </Button>
+            <span class="sr-only" role="status" data-copy-status></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class={band}>
+      <h2 class={heading}>Four parts that keep their jobs apart</h2>
+      <p class={intro}>An oracle enforces a law with a model, a driver, a check, and a calibration.</p>
+      <ul class="mt-10 grid gap-10 lg:gap-0 lg:divide-y lg:divide-border">
+        {
+          parts.map((part) => (
+            <li class="grid items-center gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-8">
+              <div>
+                <h3 class="font-display text-xl font-semibold tracking-[-0.01em] text-primary">{part.name}</h3>
+                <p class="mt-2 leading-relaxed text-muted-foreground">{part.text}</p>
+              </div>
+              <Card className={panel}>
+                <CardContent className="snippet px-0">
+                  <Code code={part.code} lang="rust" theme="github-dark" />
+                </CardContent>
+              </Card>
+            </li>
+          ))
+        }
+      </ul>
+      <a class={more} href="/docs/guide/property">See a whole property</a>
+    </section>
+
+    <section class={cn(band, split)}>
+      <div>
+        <h2 class={heading}>The gap check finds the code that no law judges</h2>
+        <p class={intro}>
+          The command <code class="rounded-sm bg-primary/10 px-1.5 py-0.5 font-mono text-[0.9em] text-primary">cargo orckales gaps</code> runs
+          each mutant against the properties that own its code. A mutant counts as killed only when a law rejects it in a
+          unit that replays.
+        </p>
+        <p class={intro}>Each gap has a class, and each class has one instruction.</p>
+        <a class={more} href="/docs/guide/gap-check">Run the gap check</a>
+      </div>
+      <Card className={panel}>
+        <CardContent className="px-0">
+          <pre class={screen} tabindex="0"><code>{
+            gaps.map((line) =>
+              line.kind === "function" ? (
+                <Fragment><span class="text-muted-foreground">orckales: function</span> {line.text}{"\n"}</Fragment>
+              ) : (
+                <Fragment><span class="text-muted-foreground">orckales:</span> <span class="text-fuchsia-300">gap</span> <span class="text-primary">{line.class}</span> {line.text}{"\n"}</Fragment>
+              ),
+            )
+          }<span class="text-muted-foreground">orckales: done completed,</span> <span class="text-fuchsia-300">18 gaps</span><span class="text-muted-foreground">, report target/orckales/orckales-weak/summary.md</span></code></pre>
+        </CardContent>
+      </Card>
+    </section>
+
+    <section class={band}>
+      <h2 class={heading}>What Orckales adds</h2>
+      <p class={intro}>
+        Orckales builds on proptest, proptest-state-machine, cargo-mutants, and dylint. It adds what those tools lack.
+      </p>
+      <dl class="mt-10 grid gap-x-16 md:grid-cols-2">
+        {
+          additions.map((addition) => (
+            <div class="border-t border-border py-5">
+              <dt class="font-semibold">{addition.name}</dt>
+              <dd class="mt-1.5 leading-relaxed text-muted-foreground">{addition.text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section class={cn(band, split)}>
+      <div>
+        <h2 class={heading}>Made for a coding agent to drive</h2>
+        <p class={intro}>
+          The binary holds the skills and the reference documents, so an agent reads the text of the release that it
+          runs. The output lines and the exit codes are fixed.
+        </p>
+        <a class={more} href="/docs/guide/agents">Coding agents</a>
+      </div>
+      <Card className={panel}>
+        <CardContent className="px-0">
+          <pre class={screen} tabindex="0"><code>{
+            agentCommands.map((line, index) => (
+              <Fragment>{index > 0 && "\n"}<span class="text-primary select-none">$</span> {line.command}{"\n"}<span class="text-muted-foreground"># {line.note}</span></Fragment>
+            ))
+          }</code></pre>
+        </CardContent>
+      </Card>
+    </section>
+  </div>
+
+  <footer class="tide bar fixed inset-x-0 bottom-0 z-30 border-t border-border" slot="footer">
+    <div class={cn(shell, "flex h-12 items-center gap-x-5 text-sm text-muted-foreground")}>
+      <p class="hidden truncate sm:block">{config.footer.copyright}</p>
+      <ul class="ms-auto flex items-center gap-x-5">
+        {
+          [...config.footer.links, { label: "GitHub", href: repository }].map((link) => (
+            <li>
+              <a class="transition-colors duration-150 hover:text-foreground" href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </footer>
+</PageLayout>
+
+<script>
+  const COPIED_MS = 2000;
+  let reset: ReturnType<typeof setTimeout> | undefined;
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-copy]") : null;
+    if (!button) {
+      return;
+    }
+
+    await navigator.clipboard.writeText(button.dataset.copy ?? "");
+
+    const status = document.querySelector("[data-copy-status]");
+    button.dataset.copied = "";
+    if (status) {
+      status.textContent = "Copied";
+    }
+
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      delete button.dataset.copied;
+      if (status) {
+        status.textContent = "";
+      }
+    }, COPIED_MS);
+  });
+</script>
+
+<style is:global>
+  /* The fixed footer of the landing page must not cover an element that the keyboard scrolls to. */
+  html:has(.home) {
+    scroll-padding-bottom: 4rem;
+  }
+</style>
+
+<style>
+  /* The landing page tints the tokens of Blume to the navy of the brand. The docs keep the tokens of Blume. */
+  .tide {
+    --blume-foreground: #e6f6ff;
+    --blume-muted-foreground: #8ea6c4;
+    --blume-muted: rgb(56 189 248 / 0.1);
+    --blume-border: rgb(56 189 248 / 0.18);
+    --blume-code-background: #08142c;
+    color: var(--blume-foreground);
+  }
+
+  .hero {
+    background:
+      radial-gradient(44rem 30rem at 12% 8rem, rgb(34 211 238 / 0.14), transparent 70%),
+      radial-gradient(36rem 26rem at 18% 12rem, rgb(99 102 241 / 0.2), transparent 70%);
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      background:
+        radial-gradient(52rem 34rem at 82% 16rem, rgb(34 211 238 / 0.14), transparent 70%),
+        radial-gradient(40rem 28rem at 78% 18rem, rgb(99 102 241 / 0.22), transparent 70%);
+    }
+  }
+
+  /* The rings of a sonar around the mark. */
+  .emblem::before {
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 2.25rem, rgb(34 211 238 / 0.16) 2.25rem calc(2.25rem + 1px));
+    mask-image: radial-gradient(circle, black 25%, transparent 70%);
+    content: "";
+  }
+
+  .mark {
+    filter: drop-shadow(0 0 1.5rem rgb(34 211 238 / 0.45)) drop-shadow(0 0 4rem rgb(59 130 246 / 0.45));
+  }
+
+  /* One ring leaves the mark when the page loads. */
+  .ping {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    margin: auto;
+    border: 1px solid rgb(34 211 238 / 0.8);
+    border-radius: 50%;
+    opacity: 0;
+    animation: ping 2.4s cubic-bezier(0.23, 1, 0.32, 1) 0.3s both;
+  }
+
+  @keyframes ping {
+    from {
+      transform: scale(0.45);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ping {
+      animation: none;
+    }
+  }
+
+  .primary {
+    box-shadow: 0 0 1.75rem rgb(34 211 238 / 0.4);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .primary:hover {
+      box-shadow: 0 0 2.5rem rgb(34 211 238 / 0.65);
+    }
+  }
+
+  /* The end of a long command fades where it leaves the box. */
+  .command {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent);
+  }
+
+  /* Astro writes the colors of the theme on the `pre`. The panel keeps its own background. */
+  .snippet :global(pre) {
+    margin: 0;
+    padding: 1rem var(--card-spacing);
+    background: transparent !important;
+    font-family: var(--blume-font-mono, monospace);
+    line-height: 1.7;
+  }
+
+  .bar {
+    background: rgb(5 11 26 / 0.78);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .bar {
+      background: var(--blume-background);
+      backdrop-filter: none;
+    }
+  }
+</style>
