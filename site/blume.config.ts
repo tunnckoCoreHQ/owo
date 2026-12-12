@@ -38,12 +38,7 @@ export default defineConfig({
     },
   },
   navigation: {
-    actions: [
-      { href: "/", label: "Docs" },
-      { href: "https://crates.io/crates/owo-cli", label: "owo-cli" },
-      { href: "https://crates.io/crates/owo-core", label: "owo-core" },
-      { href: "https://github.com/tunnckoCoreHQ/owo", label: "GitHub" },
-    ],
+    actions: [{ href: "/", label: "Docs" }],
     sidebar: {
       display: "group",
       items: [
