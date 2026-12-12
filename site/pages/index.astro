@@ -9,7 +9,7 @@ const repository = "https://github.com/tunnckoCoreHQ/owo";
 const installCommand = "cargo install --locked owo-cli";
 const title = "owo: one world, one identity";
 const description =
-  "owo keeps an agent's Identity as a folder of plain files: who it is, what it has lived, and the work it does. Every app that runs the agent loads the same folder.";
+  "owo keeps your agent's identity in a folder of plain files: who it is, what it has lived, and the work it does. Every app that runs the agent loads the same folder.";
 
 // The mark reads as the word "owo" and as a face: two eyes and a mouth. The header draws it in the text color.
 const faceSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 52" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="24" r="13" stroke-width="8"/><path d="M42 27l7 11 7-10 7 10 7-11" stroke-width="7"/><circle cx="92" cy="24" r="13" stroke-width="8"/></svg>`;
@@ -21,7 +21,7 @@ const scopes = [
     key: "persona",
     folder: "persona/",
     name: "Who it is",
-    text: "Its beliefs, its voice, its look and its long-term memory. The Persona changes slowly, and only with Evidence.",
+    text: "Its beliefs, its voice, its look and its long-term memory. This part changes slowly, and only for a reason it can point to.",
     files: ["IDENTITY.md", "SOUL.md", "VOICE.md", "LOOK.md", "MEMORY.md"],
   },
   {
@@ -35,7 +35,7 @@ const scopes = [
     key: "work",
     folder: "work/",
     name: "What it does",
-    text: "Its roles and working habits, and its own notes on each Project. Facts about a Project stay in the wiki of that Project.",
+    text: "Its roles and working habits, and its own notes on each project. Facts about a project itself stay in that project's docs.",
     files: ["PROFILE.md", "projects/<name>/README.md", "projects/<name>/notes/"],
   },
 ];
@@ -44,7 +44,7 @@ const scopes = [
 const steps = [
   {
     name: "Load",
-    text: "When a Session starts, the Host loads the Context: who the Identity is, its MEMORY, and where it stands now.",
+    text: "When a chat starts, your app loads who the agent is, what it remembers, and where it stands now.",
     command: "owo context",
   },
   {
@@ -53,18 +53,18 @@ const steps = [
     command: "owo search",
   },
   {
-    name: "Sync",
-    text: "After each Turn, the Host calls owo. Every 6 of your messages, by default, owo cuts the new part of the Session into a Slice.",
+    name: "Record",
+    text: "Your app hands the chat to owo as it goes. Every 6 of your messages, by default, owo sets the new part aside to be written up.",
     command: "owo sync start",
   },
   {
-    name: "Ingest",
-    text: "An Ingest Agent reads the Slice and writes what matters into the Identity: a Daily Log, a new Character, an Event.",
+    name: "Write",
+    text: "An agent in the background reads that part and writes what matters into the folder: the day's log, a new person, an event.",
     command: "owo sync done",
   },
   {
     name: "Reflect",
-    text: "When a Reflection is due, the agent reads what changed since the last one, writes what it learned, and compiles MEMORY again.",
+    text: "Now and then the agent reads what changed, writes down what it learned, and updates its long-term memory.",
     command: "owo reflect",
   },
 ];
@@ -73,27 +73,27 @@ const steps = [
 const hosts = [
   {
     name: "Claude Code",
-    text: "A SessionStart hook loads the Context, and a Stop hook runs Sync after each Turn.",
+    text: "One hook loads the agent when a chat starts, and another hands each reply to owo.",
     command: "owo sync start --format claude-jsonl",
   },
   {
     name: "Any ACP agent",
-    text: "Run the agent behind the owo proxy. The proxy gives it the Identity and stores the Turns.",
+    text: "Run the agent behind the owo proxy. The proxy loads who the agent is and records the chat.",
     command: "owo acp -- <agent command>",
   },
   {
     name: "Remote chats over MCP",
-    text: "Every command is also an MCP tool. A hosted chat calls the tools and pushes its Turns.",
+    text: "Every command is also an MCP tool. A hosted chat calls the tools and sends its messages.",
     command: "owo mcp --remote",
   },
   {
     name: "Agents that load skills",
-    text: "The owo skill tells the agent how to embody the Identity, ingest and reflect. An agent with no skills reads it from the binary.",
+    text: "The owo skill teaches the agent how to be itself, write down what happened, and reflect. An agent with no skills reads it from the binary.",
     command: "owo guide",
   },
   {
     name: "Other formats",
-    text: "Export the Identity as a Character Card V2 or V3, a SoulSpec package, or a skill.",
+    text: "Export the agent as a Character Card V2 or V3, a SoulSpec package, or a skill.",
     command: "owo export persona-card",
   },
 ];
@@ -145,9 +145,9 @@ const session = [
         <div class="hero-text">
           <h1 class="display">Your agent stays itself in every app.</h1>
           <p class="lede">
-            owo keeps an agent's Identity as a folder of plain files: who it is, what it has lived, and the work it does.
-            Claude Code, any ACP agent and remote chats over MCP all load the same folder, and owo records each Session
-            back into it.
+            owo keeps your agent's identity in a folder of plain files: who it is, what it has lived, and the work it does.
+            Claude Code, any ACP agent and remote chats over MCP all load the same folder, and owo writes each chat back
+            into it.
           </p>
         </div>
 
@@ -169,9 +169,9 @@ const session = [
 
     <section class="band">
       <div class="shell">
-        <h2 class="heading">An Identity is a folder you can read</h2>
+        <h2 class="heading">An identity is a folder you can read</h2>
         <p class="intro">
-          Markdown and JSON, in three Scopes. Open it in any editor, change it by hand, and keep it in Git.
+          Markdown and JSON, in three parts. Open it in any editor, change it by hand, and keep it in Git.
         </p>
 
         <div class="scopes">
@@ -195,7 +195,7 @@ const session = [
 
     <section class="band">
       <div class="shell">
-        <h2 class="heading">Every Session becomes part of its life</h2>
+        <h2 class="heading">Every chat becomes part of its life</h2>
         <p class="intro">You talk to the agent as usual. owo and the agent do the rest, in five steps.</p>
 
         <ol class="steps">
@@ -209,21 +209,21 @@ const session = [
             ))
           }
         </ol>
-        <p class="loop">The next Session starts again at Load, with the new MEMORY.</p>
+        <p class="loop">The next chat starts again at Load, with the new memory.</p>
       </div>
     </section>
 
     <section class="band example">
       <div class="shell split">
         <div>
-          <h2 class="heading">What a Reflection writes</h2>
+          <h2 class="heading">What the agent learns</h2>
           <p class="intro">
-            Nicole is an example Identity in the owo repository: an illustrator and potter in a harbor town. Her Life holds
-            kiln days, a first firing that came out whole, and a blue glaze she still cannot get right.
+            Nicole is an example in the owo repository: an illustrator and potter in a harbor town. Her life holds kiln
+            days, a first firing that came out whole, and a blue glaze she still cannot get right.
           </p>
           <p class="intro">
-            Her Reflection found one lesson in all of it and wrote it down as an Insight, with the Entries that taught it as
-            Evidence. Then it changed her Soul, and recorded why.
+            When she reflected, she found one lesson in all of it and wrote it down, with links to the days that taught it.
+            Then she changed one of her core beliefs, and recorded why.
           </p>
 
           <pre class="terminal mono" tabindex="0"><code><span class="dim">$</span> owo -i nicole persona changelog
@@ -266,7 +266,7 @@ the drying, the cooling, the night between a sketch and a decision.</span>
     <section class="band">
       <div class="shell">
         <h2 class="heading">Works with the agent you already use</h2>
-        <p class="intro">owo is one binary. Each Host reaches it in the way that fits that Host.</p>
+        <p class="intro">owo is one binary. Each app reaches it in the way that fits that app.</p>
 
         <dl class="hosts">
           {
@@ -289,8 +289,8 @@ the drying, the cooling, the night between a sketch and a decision.</span>
         <div>
           <h2 class="heading">owo does the chores. The agent writes.</h2>
           <p class="intro">
-            The commands do the fixed jobs: make each Entry at its fixed path, build the Index files and the Timeline,
-            refresh the State Files, and check the folder. The agent only writes the text. Every command also prints JSON
+            The commands do the fixed jobs: put each new file in its place, rebuild the indexes and the timeline, track
+            what changed, and check the folder. The agent only writes the text. Every command also prints JSON
             with <code class="inline mono">--json</code>.
           </p>
           <div class="actions end">
