@@ -5,3 +5,4 @@ dist/
 .wrangler/
 # A copy of the logo that `blume.config.ts` names. Blume takes the favicon from it.
 public/icon.svg
+.blume-verify/
