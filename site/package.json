@@ -1,8 +1,8 @@
 {
-  "name": "orckales-site",
+  "name": "owo-site",
   "version": "0.0.0",
   "private": true,
-  "description": "The Orckales site: the landing page and the product docs, built with Blume",
+  "description": "The owo site: the landing page and the product docs, built with Blume",
   "license": "Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@11.22.0",

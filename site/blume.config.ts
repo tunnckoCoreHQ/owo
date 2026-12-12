@@ -12,7 +12,7 @@ copyFileSync(
 );
 
 export default defineConfig({
-  title: "Orckales",
+  title: "owo",
   description:
     "Oracle testing for Rust. You state a law of your code, and Orckales proves that your tests enforce it.",
   logo: `/${logo}.svg`,
@@ -24,7 +24,7 @@ export default defineConfig({
   },
   github: {
     owner: "tunnckoCoreHQ",
-    repo: "orckales",
+    repo: "owo",
     branch: "master",
     dir: "site",
   },
@@ -88,19 +88,19 @@ export default defineConfig({
   footer: {
     copyright: "Released under the Apache-2.0 License.",
     links: [
-      { label: "orckales-cli", href: "https://crates.io/crates/orckales-cli" },
-      { label: "orckales-core", href: "https://crates.io/crates/orckales-core" },
+      { label: "owo-cli", href: "https://crates.io/crates/owo-cli" },
+      { label: "owo-core", href: "https://crates.io/crates/owo-core" },
     ],
   },
   agents: {
     llmsTxt: {
       details:
-        "Use Orckales when Rust code has a promise that tests must enforce, and when you must know which production code no test judges. You write an oracle with the library `orckales-core`: a model, a driver, a check, and a calibration for one law. The command `cargo orckales gaps` then changes the owned production code, one mutant at a time, and reports each change that no law rejects. Orckales is not a fuzzer and not a proof tool, and it does not generate concurrent schedules. Install it with `cargo install --locked orckales-cli cargo-mutants` and add `orckales-core` to the dev-dependencies. A coding agent starts with `cargo orckales skill`, which prints the skill that names every other skill and reference document.",
+        "Use Orckales when Rust code has a promise that tests must enforce, and when you must know which production code no test judges. You write an oracle with the library `owo-core`: a model, a driver, a check, and a calibration for one law. The command `cargo orckales gaps` then changes the owned production code, one mutant at a time, and reports each change that no law rejects. Orckales is not a fuzzer and not a proof tool, and it does not generate concurrent schedules. Install it with `cargo install --locked owo-cli cargo-mutants` and add `owo-core` to the dev-dependencies. A coding agent starts with `cargo orckales skill`, which prints the skill that names every other skill and reference document.",
     },
     skills: "../docs/skills",
   },
   deployment: cloudflare({
     output: "static",
-    site: "https://orckales.wgw.lol",
+    site: "https://owo.wgw.lol",
   }),
 });

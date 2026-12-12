@@ -1,13 +1,39 @@
-# owo
+![owo: one world, one identity](.github/assets/hero.png)
 
-owo means "one world, one identity". It is a CLI for living agent identities. Each Identity is a folder of Markdown and JSON with three Scopes: `persona/`, `life/` and `work/`. owo does the deterministic work (create, add, lint, index, stamp) so agents can focus on writing.
+# owo [![license](https://badgen.net/github/license/tunnckoCoreHQ/owo)](LICENSE) [![docs.rs](https://badgen.net/badge/docs.rs/owo-core/blue?icon=rust)](https://docs.rs/owo-core)
+
+[![depot ci](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master?label=depot%20ci&icon=https://depot.dev/favicon-dark/favicon.svg)](https://github.com/tunnckoCoreHQ/owo/commits/master)
+[![nightly publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/CI%20%2F%20nightly?label=nightly%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly)
+[![stable publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/CI%20%2F%20release?label=stable%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/latest)
+[![stable](https://badgen.net/https/github.com/tunnckoCoreHQ/owo/releases/latest/download/badge.json)](https://crates.io/crates/owo-cli)
+[![nightly](https://badgen.net/https/github.com/tunnckoCoreHQ/owo/releases/download/nightly/badge.json)](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly)
+
+One world, one identity. owo is a CLI for living agent identities.
+
+**Thank you, [Depot CI](https://depot.dev/products/ci), for powering our builds, deployments, and publishing.**
+
+Each Identity is a folder of Markdown and JSON with three Scopes: `persona/`, `life/` and `work/`. owo does the deterministic work (create, add, lint, index, stamp) so agents can focus on writing.
 
 ## Install
+
+Install the release from crates.io. The binary is `owo`.
+
+```sh
+cargo install --locked owo-cli
+```
+
+A program that links the library uses `owo-core`:
+
+```toml
+[dependencies]
+owo-core = "0.1"
+```
+
+To build from a clone of this repo:
 
 ```sh
 cargo install --path crates/owo-cli
 ```
-
 ## Use
 
 ```sh
@@ -31,7 +57,7 @@ Run `owo config` to see each path and where it comes from.
 
 ## Skills
 
-The `skills/owo/` folder holds the owo skill. Its entry file sends the agent to the path for the task: embody, owo create, owo ingest or owo reflect. Link the whole folder into the Host's skills folder, for example `ln -s "$PWD/skills/owo" ~/.claude/skills/owo` for Claude Code, or copy it with links dereferenced: `cp -rL skills/owo ~/.claude/skills/owo`. The file `references/glossary.md` in it is a relative symlink to the `GLOSSARY.md` of the repo, so a plain `cp -r` breaks it. An agent with no skills folder reads the same text with `owo guide`, or with the `guide` tool of the owo MCP server.
+The `skills/owo/` folder holds the owo skill. Its entry file sends the agent to the path for the task: embody, owo create, owo ingest or owo reflect. Link the whole folder into the Host's skills folder, for example `ln -s "$PWD/skills/owo" ~/.claude/skills/owo` for Claude Code, or copy it with links dereferenced: `cp -rL skills/owo ~/.claude/skills/owo`. The file `references/glossary.md` in it is a relative symlink to the glossary of the repo, `docs/reference/glossary.md`, so a plain `cp -r` breaks it. An agent with no skills folder reads the same text with `owo guide`, or with the `guide` tool of the owo MCP server.
 
 ## Sync hook
 

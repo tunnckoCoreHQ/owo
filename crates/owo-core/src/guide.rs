@@ -1,6 +1,6 @@
 macro_rules! skill {
     ($f:expr) => {
-        include_str!(concat!("../skills/owo/", $f))
+        include_str!(concat!("../docs/skills/owo/", $f))
     };
 }
 
@@ -24,6 +24,6 @@ pub fn text(path: Option<Guide>) -> &'static str {
         Some(Guide::Ingest) => skill!("references/ingest.md"),
         Some(Guide::Reflect) => skill!("references/reflect.md"),
         Some(Guide::Rules) => skill!("references/rules.md"),
-        Some(Guide::Glossary) => include_str!("../GLOSSARY.md"),
+        Some(Guide::Glossary) => include_str!("../docs/reference/glossary.md"),
     }
 }
