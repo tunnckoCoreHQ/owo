@@ -127,9 +127,11 @@ The `skill` export writes a `SKILL.md` that loads the identity with `owo context
 
 ## Sync
 
-Sync works with any host: the host calls `sync start` after each turn, and the ingest agent calls `sync done` at the end of a good run. Session data and slices live in the identity folder; see [[formats#Identity layout]].
+A host reports a session to owo with `sync start` or `sync push`, and owo makes an ingest run due once enough new user turns came in. The ingest agent ends each run with `sync done`.
 
-The command `sync start` parses the user and assistant text of a transcript, reads the sync cursor in `sessions/<session_id>.json`, and counts new user turns. A run is due at `--every` turns, or at any new turn with `--now`. Without `--every` the run size is `sync_every` from the config, else 6; the MCP `every` argument works the same way.
+Session data and slices live in the identity folder; see [[formats#Identity layout]].
+
+The command `sync start` parses the user and assistant text of a transcript, reads the sync cursor in `sessions/<session_id>.json`, and counts the new user turns. A run is due when they reach the run size: `--every`, else `sync_every` from the config, else 6. With `--now`, any new turn makes a run due. The MCP `every` argument works the same way.
 
 When a run is due, it writes the slice, with two earlier user turns as overlap, to `sources/<date>_<session_id>_<from>-<until>.md`, and the ingest prompt to `sessions/<session_id>.prompt.md`. The `slice` and `prompt` paths in the reply start at the identity folder.
 
