@@ -1,0 +1,11 @@
+[git]
+default_branch = "master"
+short_tags = "owo-cli"
+tag_unpublished = false
+
+[github]
+repository = "tunnckoCoreHQ/owo"
+
+[packages]
+ignore_unpublished = true
+fixed = [["cargo/owo-core", "cargo/owo-cli"]]

@@ -1,0 +1,1042 @@
+---
+import Icon from "blume/components/Icon.astro";
+import PageLayout from "blume/components/layout/PageLayout.astro";
+import data from "blume:data";
+
+const { config } = data;
+
+const repository = "https://github.com/tunnckoCoreHQ/owo";
+const installCommand = "cargo install --locked owo-cli";
+const title = "owo: one world, one identity";
+const description =
+  "owo keeps your agent's identity in a folder of plain files: who it is, what it has lived, and the work it does. Every app that runs the agent loads the same folder.";
+
+// The mark reads as the word "owo" and as a face: two eyes and a mouth. The header draws it in the text color.
+const faceSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 52" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="24" r="13" stroke-width="8"/><path d="M42 27l7 11 7-10 7 10 7-11" stroke-width="7"/><circle cx="92" cy="24" r="13" stroke-width="8"/></svg>`;
+const logo = { svg: faceSvg, alt: "owo", href: "/", text: "" };
+
+// The landing page header also links the two crates and the repository.
+const navigation = {
+  ...data.navigation,
+  actions: [
+    { href: "https://crates.io/crates/owo-cli", label: "owo-cli" },
+    { href: "https://crates.io/crates/owo-core", label: "owo-core" },
+    { href: repository, label: "GitHub" },
+    ...(data.navigation.actions ?? []),
+  ],
+};
+
+// The three Scopes of an Identity, with the files and folders that `owo new` makes.
+const scopes = [
+  {
+    key: "persona",
+    folder: "persona/",
+    name: "Who it is",
+    text: "Its beliefs, its voice, its look and its long-term memory. This part changes slowly, and only for a reason it can point to.",
+    files: ["IDENTITY.md", "SOUL.md", "VOICE.md", "LOOK.md", "MEMORY.md"],
+  },
+  {
+    key: "life",
+    folder: "life/",
+    name: "What it lived",
+    text: "People, places, events, daily logs and a private journal, written in its own voice and dated in its own calendar.",
+    files: ["characters/", "locations/", "events/", "daily-log/", "journal/", "insights/", "timeline.md"],
+  },
+  {
+    key: "work",
+    folder: "work/",
+    name: "What it does",
+    text: "Its roles and working habits, and its own notes on each project. Facts about a project itself stay in that project's docs.",
+    files: ["PROFILE.md", "projects/<name>/README.md", "projects/<name>/notes/"],
+  },
+];
+
+// The lifecycle of an Identity, in the order a Session runs it.
+const steps = [
+  {
+    name: "Load",
+    text: "When a chat starts, your app gives the agent its identity: who it is, what it remembers, and where it stands now.",
+    command: "owo context",
+  },
+  {
+    name: "Talk",
+    text: "You work or chat with the agent as usual. It looks up more of its life when it needs to.",
+    command: "owo search",
+  },
+  {
+    name: "Record",
+    text: "Your app hands the chat to owo as it goes. Every 6 of your messages, by default, owo sets the new part aside to be written up.",
+    command: "owo sync start",
+  },
+  {
+    name: "Write",
+    text: "An agent in the background reads that part and writes what matters into the folder: the day's log, a new person, an event.",
+    command: "owo sync done",
+  },
+  {
+    name: "Reflect",
+    text: "Now and then the agent reads what changed, writes down what it learned, and updates its long-term memory.",
+    command: "owo reflect",
+  },
+];
+
+// The ways a Host reaches owo. Each command is the one that Host runs.
+const hosts = [
+  {
+    name: "Claude Code",
+    text: "One hook gives the agent its identity when a chat starts, and another hands each reply to owo.",
+    command: "owo sync start --format claude-jsonl",
+  },
+  {
+    name: "Any ACP agent",
+    text: "Run the agent behind the owo proxy. The proxy gives the agent its identity and records the chat.",
+    command: "owo acp -- <agent command>",
+  },
+  {
+    name: "Remote chats over MCP",
+    text: "Every command is also an MCP tool. A hosted chat calls the tools and sends its messages.",
+    command: "owo mcp --remote",
+  },
+  {
+    name: "Agents that load skills",
+    text: "The owo skill tells the agent how to create an identity, take it on in a chat, write each chat into it, and reflect. An agent with no skills reads the same text from the binary.",
+    command: "owo guide",
+  },
+  {
+    name: "Other formats",
+    text: "Export the identity as a Character Card V2 or V3, a SoulSpec package, or a skill that loads it.",
+    command: "owo export persona-card",
+  },
+];
+
+// The quick start of the README, with the output of the owo binary.
+const session = [
+  { command: 'owo new "Thea"', output: ["created /home/you/.config/owo/identities/thea (30 files)", "  …"] },
+  { command: 'owo -i thea add event "The Café Night" --date 2026-10-25', output: ["life/events/the-cafe-night.md"] },
+  { command: "owo -i thea index", output: ["wrote life/_index.md", "wrote life/events/_index.md", "wrote life/timeline.md"] },
+  { command: "owo -i thea stamp", output: ["added life/events/the-cafe-night.md"] },
+  {
+    command: "owo -i thea lint",
+    output: [
+      "warning[orphans] life/events/the-cafe-night.md: zero inbound wikilinks",
+      "warning[schema] life/events/the-cafe-night.md: summary is empty; indexes and search use it",
+      "info[reflection-due] persona/state.json: never reflected; run `owo reflect` when there is something to compile",
+      "thea: 0 errors, 2 warnings",
+    ],
+  },
+];
+---
+
+<PageLayout
+  site={{ title: config.title, description }}
+  logo={logo}
+  banner={config.banner}
+  analytics={config.analytics}
+  navigation={navigation}
+  favicon={config.favicon}
+  fontCssVars={data.fontCssVars}
+  themeMode={config.theme.mode}
+  searchEnabled={config.search.enabled}
+  siteUrl={config.site}
+  ogEnabled={config.og.enabled}
+  transparentHeader
+  page={{ title, description }}
+>
+  <link rel="preload" href="/fonts/recursive-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+  <div class="owo">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <svg class="face" viewBox="0 0 112 52" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle class="eye persona" cx="20" cy="24" r="13" stroke-width="8"></circle>
+          <path class="mouth" d="M42 27l7 11 7-10 7 10 7-11" stroke-width="7"></path>
+          <circle class="eye work" cx="92" cy="24" r="13" stroke-width="8"></circle>
+        </svg>
+
+        <div class="hero-text">
+          <h1 class="display">Portable bots, no lock-in</h1>
+          <p class="lede">
+            Bot apps sell you memory, then keep it, and your bot lives in a walled garden. With <strong>owo</strong>, your bot
+            memory lives in plain files you own. Serve it over MCP, and any agent or chat app can use <strong>owo</strong> identity
+            from anywhere.
+          </p>
+        </div>
+
+        <div class="actions">
+          <a class="button primary" href="/docs/guide/install">Get started</a>
+          <a class="button work" href={repository}>GitHub</a>
+          <div class="install">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code>{installCommand}</code>
+            <button class="copy" type="button" aria-label="Copy the install command" data-copy={installCommand}>
+              <Icon class="copy-icon" name="copy" />
+              <Icon class="copy-icon done" name="check" />
+            </button>
+            <span class="sr-only" role="status" data-copy-status></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="shell">
+        <h2 class="heading">An identity is a folder you can read</h2>
+        <p class="intro">
+          Markdown and JSON, in three parts. Open it in any editor, change it by hand, and keep it in Git.
+        </p>
+
+        <div class="scopes">
+          {
+            scopes.map((scope) => (
+              <article class:list={["scope", scope.key]}>
+                <p class="folder mono">{scope.folder}</p>
+                <h3 class="scope-name">{scope.name}</h3>
+                <p class="scope-text">{scope.text}</p>
+                <ul class="files mono">
+                  {scope.files.map((file) => (
+                    <li>{file}</li>
+                  ))}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="shell">
+        <h2 class="heading">Every chat becomes part of its life</h2>
+        <p class="intro">You talk to the agent as usual. owo and the agent do the rest, in five steps.</p>
+
+        <ol class="steps">
+          {
+            steps.map((step) => (
+              <li class="step">
+                <h3 class="step-name">{step.name}</h3>
+                <p class="step-text">{step.text}</p>
+                <code class="chip mono">{step.command}</code>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="loop">The next chat starts again at Load, with the new memory.</p>
+      </div>
+    </section>
+
+    <section class="band example">
+      <div class="shell split">
+        <div>
+          <h2 class="heading">What the agent learns</h2>
+          <p class="intro">
+            Nicole is an example in the owo repository: an illustrator and potter in a harbor town. Her life holds kiln
+            days, a first firing that came out whole, and a blue glaze she still cannot get right.
+          </p>
+          <p class="intro">
+            When she reflected, she found one lesson in all of it and wrote it down, with links to the days that taught it.
+            Then she changed one of her core beliefs, and recorded why.
+          </p>
+
+          <pre class="terminal mono" tabindex="0"><code><span class="dim">$</span> owo -i nicole persona changelog
+<span class="dim">2026-11-04T03:39:53Z</span>  SOUL.md  Patience before firing became a core belief.
+    evidence: <span class="link">[[First Firing]]</span></code></pre>
+        </div>
+
+        <figure class="document">
+          <figcaption class="document-path mono">life/insights/let-it-dry.md</figcaption>
+          <pre class="document-body mono" tabindex="0"><code><span class="dim">---</span>
+<span class="key">type:</span> insight
+<span class="key">title:</span> "Let It Dry"
+<span class="key">summary:</span> "My work goes wrong when I hurry the in-between part, and
+  waiting one step at a time is how I find out what is actually wrong."
+<span class="key">evidence:</span>
+  - "<span class="link">[[First Firing]]</span>"
+  - "<span class="link">[[The Blue Glaze]]</span>"
+  - "<span class="link">[[Lighthouse spread]]</span>"
+<span class="dim">---</span>
+
+<span class="mark"># Let It Dry</span>
+
+<span class="mark">## The lesson</span>
+
+<span class="prose">Most of my failures this autumn were not failures of skill. They
+happened in the part of the work where nothing seems to be happening:
+the drying, the cooling, the night between a sketch and a decision.</span>
+
+<span class="mark">## What I do now</span>
+
+<span class="prose">- Before a pot goes in the kiln, I hold it to my cheek. If it is
+  cold, it waits, whatever the schedule says.
+- In a glaze test I change one thing per round and write it on the
+  back of the tile.</span>
+<span class="dim">…</span></code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="shell">
+        <h2 class="heading">Works with the agent you already use</h2>
+        <p class="intro">owo is one binary. Each app reaches it in the way that fits that app.</p>
+
+        <dl class="hosts">
+          {
+            hosts.map((host) => (
+              <div class="host">
+                <dt class="host-name">{host.name}</dt>
+                <dd class="host-text">{host.text}</dd>
+                <dd>
+                  <code class="chip mono">{host.command}</code>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="shell split">
+        <div>
+          <h2 class="heading">owo does the chores. The agent writes.</h2>
+          <p class="intro">
+            The commands do the fixed jobs: put each new file in its place, rebuild the indexes and the timeline, track
+            what changed, and check the folder. The agent only writes the text. Every command also prints JSON
+            with <code class="inline mono">--json</code>.
+          </p>
+          <div class="actions end">
+            <a class="button primary" href="/docs/guide/install">Get started</a>
+            <a class="button quiet" href="/docs/guide/commands">All commands</a>
+          </div>
+        </div>
+
+        <pre class="terminal mono" tabindex="0"><code>{
+          session.map((entry, index) => (
+            <Fragment>{index > 0 && "\n"}<span class="dim">$</span> {entry.command}{entry.output.map((line) => <Fragment>{"\n"}<span class="out">{line}</span></Fragment>)}</Fragment>
+          ))
+        }</code></pre>
+      </div>
+    </section>
+  </div>
+
+  <footer class="owo site-footer" slot="footer">
+    <div class="shell footer-row">
+      <p>{config.footer.copyright}</p>
+      <ul>
+        {
+          [...config.footer.links, { label: "GitHub", href: repository }].map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </footer>
+</PageLayout>
+
+<script>
+  const COPIED_MS = 2000;
+  let reset: ReturnType<typeof setTimeout> | undefined;
+
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-copy]") : null;
+    if (!button) {
+      return;
+    }
+
+    await navigator.clipboard.writeText(button.dataset.copy ?? "");
+
+    const status = document.querySelector("[data-copy-status]");
+    button.dataset.copied = "";
+    if (status) {
+      status.textContent = "Copied";
+    }
+
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      delete button.dataset.copied;
+      if (status) {
+        status.textContent = "";
+      }
+    }, COPIED_MS);
+  });
+</script>
+
+<style is:global>
+  /* Recursive, from Google Fonts under the OFL: one variable file gives the casual display, the linear body and the mono code. */
+  @font-face {
+    font-family: "owo Recursive";
+    src: url("/fonts/recursive-latin.woff2") format("woff2");
+    font-weight: 300 800;
+    font-style: normal;
+    /* The page keeps the fallback rather than swap fonts after the first paint, so no text moves. */
+    font-display: optional;
+  }
+
+  /* The landing page has its own colors and type. The docs keep the theme of Blume. */
+  :root[data-theme]:has(.owo) {
+    --owo-night: #1a1224;
+    --owo-surface: #241a31;
+    --owo-paper: #f2eaf8;
+    --owo-dusk: #a99bbb;
+    --owo-line: rgb(242 234 248 / 0.13);
+    --owo-persona: #ff9ec4;
+    --owo-life: #ffc870;
+    --owo-work: #86e3c6;
+    --owo-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+    --blume-background: var(--owo-night);
+    --blume-foreground: var(--owo-paper);
+    --blume-muted: rgb(242 234 248 / 0.08);
+    --blume-muted-foreground: var(--owo-dusk);
+    --blume-border: var(--owo-line);
+    --blume-accent: var(--owo-persona);
+    --blume-accent-foreground: var(--owo-night);
+    --blume-code-background: var(--owo-surface);
+    --blume-font-body-src: "owo Recursive", ui-sans-serif, system-ui, sans-serif;
+    --blume-font-display-src: "owo Recursive", ui-sans-serif, system-ui, sans-serif;
+
+    background-color: var(--owo-night);
+    scroll-padding-top: 5rem;
+  }
+</style>
+
+<style>
+  .owo {
+    --shell: min(100% - 2rem, 81rem);
+    color: var(--owo-paper);
+  }
+
+  @media (min-width: 48rem) {
+    .owo {
+      --shell: min(100% - 3rem, 81rem);
+    }
+  }
+
+  .shell {
+    width: var(--shell);
+    margin-inline: auto;
+  }
+
+  .mono {
+    font-family: "owo Recursive", ui-monospace, "SF Mono", Menlo, monospace;
+    font-variation-settings: "MONO" 1, "CASL" 0;
+  }
+
+  /* Hero */
+
+  /* The hero fills the screen under the transparent 4rem header, and the same 4rem below keeps its content centered on the screen. */
+  .hero {
+    display: grid;
+    align-items: center;
+    min-height: 100dvh;
+    margin-top: -4rem;
+    padding-block: 4rem;
+    overflow: clip;
+  }
+
+  .hero-grid {
+    display: grid;
+    gap: 2rem;
+    padding-block: 1.5rem;
+  }
+
+  .face {
+    width: 7.5rem;
+    height: auto;
+    aspect-ratio: 112 / 52;
+    overflow: visible;
+  }
+
+  .eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 200ms ease-in-out 1.1s 2;
+  }
+
+  .eye.persona {
+    stroke: var(--owo-persona);
+  }
+
+  .eye.work {
+    stroke: var(--owo-work);
+  }
+
+  .mouth {
+    stroke: var(--owo-life);
+  }
+
+  @keyframes blink {
+    50% {
+      transform: scaleY(0.12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eye {
+      animation: none;
+    }
+  }
+
+  .display {
+    max-width: 14ch;
+    font-size: clamp(2.5rem, 7.4vw, 5.25rem);
+    font-weight: 800;
+    font-variation-settings: "CASL" 1;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 68ch;
+    margin-top: 1.5rem;
+    color: var(--owo-dusk);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .actions.end {
+    margin-top: 2rem;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    height: 2.875rem;
+    padding-inline: 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition:
+      transform 120ms var(--owo-ease),
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .button:active {
+    transform: scale(0.97);
+  }
+
+  /* Every control in a row of actions has the same height, the same pill shape and a 1px border. */
+  .button.primary {
+    border-color: var(--owo-persona);
+    background: var(--owo-persona);
+    color: var(--owo-night);
+  }
+
+  .button.work {
+    border-color: var(--owo-work);
+    background: var(--owo-work);
+    color: var(--owo-night);
+  }
+
+  .button.quiet {
+    border-color: var(--owo-line);
+    background: var(--owo-surface);
+    color: var(--owo-paper);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .button.primary:hover {
+      border-color: color-mix(in oklab, var(--owo-persona), white 18%);
+      background: color-mix(in oklab, var(--owo-persona), white 18%);
+    }
+
+    .button.work:hover {
+      border-color: color-mix(in oklab, var(--owo-work), white 18%);
+      background: color-mix(in oklab, var(--owo-work), white 18%);
+    }
+
+    .button.quiet:hover {
+      border-color: rgb(242 234 248 / 0.4);
+    }
+  }
+
+  .install {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    min-width: 0;
+    height: 2.875rem;
+    padding-inline: 1.25rem 0.25rem;
+    border: 1px solid var(--owo-line);
+    border-radius: 999px;
+    background: var(--owo-surface);
+    font-size: 0.875rem;
+  }
+
+  .install code {
+    min-width: 0;
+    padding-inline: 0.625rem 0.75rem;
+    overflow-x: auto;
+    font-family: "owo Recursive", ui-monospace, monospace;
+    font-variation-settings: "MONO" 1;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .prompt {
+    color: var(--owo-persona);
+    font-family: "owo Recursive", ui-monospace, monospace;
+    font-variation-settings: "MONO" 1;
+    user-select: none;
+  }
+
+  .copy {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-inline-start: auto;
+    border-radius: 999px;
+    color: var(--owo-dusk);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 120ms var(--owo-ease),
+      color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .copy:active {
+    transform: scale(0.94);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .copy:hover {
+      background: rgb(242 234 248 / 0.08);
+      color: var(--owo-paper);
+    }
+  }
+
+  .copy :global(.copy-icon) {
+    grid-area: 1 / 1;
+    transition: opacity 150ms ease;
+  }
+
+  .copy :global(.copy-icon.done),
+  .copy[data-copied] :global(.copy-icon) {
+    opacity: 0;
+  }
+
+  .copy[data-copied] :global(.copy-icon.done) {
+    color: var(--owo-work);
+    opacity: 1;
+  }
+
+  @media (min-width: 40rem) {
+    .install {
+      flex: 0 1 auto;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 4rem;
+      row-gap: 2.5rem;
+      padding-block: 2rem;
+    }
+
+    .face {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      width: clamp(16rem, 24vw, 21rem);
+    }
+
+    .hero-text {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .actions {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Sections */
+
+  .band {
+    padding-block: clamp(4rem, 9vw, 7rem);
+  }
+
+  .heading {
+    max-width: 22ch;
+    font-size: clamp(1.75rem, 3.6vw, 2.625rem);
+    font-weight: 750;
+    font-variation-settings: "CASL" 1;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .intro {
+    max-width: 60ch;
+    margin-top: 1rem;
+    color: var(--owo-dusk);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  .split {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .split {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 4.5rem;
+    }
+  }
+
+  /* Scopes */
+
+  .scopes {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 3rem;
+  }
+
+  @media (min-width: 52rem) {
+    .scopes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+    }
+  }
+
+  .scope {
+    --scope: var(--owo-paper);
+    padding-top: 1.25rem;
+    border-top: 3px solid var(--scope);
+  }
+
+  .scope.persona {
+    --scope: var(--owo-persona);
+  }
+
+  .scope.life {
+    --scope: var(--owo-life);
+  }
+
+  .scope.work {
+    --scope: var(--owo-work);
+  }
+
+  .folder {
+    color: var(--scope);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .scope-name {
+    margin-top: 0.5rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+    font-variation-settings: "CASL" 1;
+    letter-spacing: -0.01em;
+  }
+
+  .scope-text {
+    margin-top: 0.5rem;
+    color: var(--owo-dusk);
+    line-height: 1.6;
+  }
+
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 1.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .files li {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    background: color-mix(in oklab, var(--scope) 12%, transparent);
+    color: color-mix(in oklab, var(--scope), var(--owo-paper) 35%);
+  }
+
+  /* Steps */
+
+  .steps {
+    display: grid;
+    margin-top: 3rem;
+    counter-reset: step;
+  }
+
+  .step {
+    position: relative;
+    padding: 0 0 2.25rem 3.25rem;
+    counter-increment: step;
+  }
+
+  .step::before {
+    position: absolute;
+    top: -0.125rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--owo-line);
+    border-radius: 50%;
+    background: var(--owo-night);
+    color: var(--owo-paper);
+    font-size: 0.875rem;
+    font-weight: 700;
+    content: counter(step);
+  }
+
+  /* The line that joins the steps. */
+  .step::after {
+    position: absolute;
+    top: 2rem;
+    bottom: 0;
+    left: 1rem;
+    width: 1px;
+    background: var(--owo-line);
+    content: "";
+  }
+
+  .step:last-child {
+    padding-bottom: 0;
+  }
+
+  .step:last-child::after {
+    display: none;
+  }
+
+  .step-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variation-settings: "CASL" 1;
+  }
+
+  .step-text {
+    max-width: 44ch;
+    margin-top: 0.375rem;
+    color: var(--owo-dusk);
+    line-height: 1.6;
+  }
+
+  .chip {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 0.875rem;
+    padding: 0.25rem 0.5rem;
+    overflow-x: auto;
+    border-radius: 0.375rem;
+    background: var(--owo-surface);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    vertical-align: top;
+  }
+
+  .loop {
+    margin-top: 2.5rem;
+    color: var(--owo-dusk);
+  }
+
+  @media (min-width: 64rem) {
+    .steps {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2rem;
+    }
+
+    .step {
+      padding: 3.25rem 0 0;
+    }
+
+    .step::before {
+      top: 0;
+    }
+
+    .step::after {
+      top: 1rem;
+      right: -2rem;
+      bottom: auto;
+      left: 2rem;
+      width: auto;
+      height: 1px;
+    }
+
+    .step:last-child::after {
+      display: block;
+      right: 0;
+      background: linear-gradient(to right, var(--owo-line), transparent);
+    }
+  }
+
+  /* The example */
+
+  .example {
+    background: var(--owo-surface);
+  }
+
+  .example .terminal {
+    margin-top: 2rem;
+    background: var(--owo-night);
+  }
+
+  .terminal {
+    padding: 1.125rem 1.25rem;
+    overflow-x: auto;
+    border-radius: 0.875rem;
+    background: var(--owo-surface);
+    font-size: 0.8125rem;
+    line-height: 1.75;
+  }
+
+  .terminal .out {
+    color: var(--owo-dusk);
+  }
+
+  .dim {
+    color: rgb(242 234 248 / 0.42);
+  }
+
+  .link {
+    color: var(--owo-life);
+  }
+
+  .document {
+    overflow: hidden;
+    border: 1px solid var(--owo-line);
+    border-radius: 1.125rem;
+    background: var(--owo-night);
+  }
+
+  .document-path {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--owo-line);
+    color: var(--owo-life);
+    font-size: 0.8125rem;
+  }
+
+  .document-body {
+    padding: 1.25rem;
+    overflow-x: auto;
+    font-size: 0.8125rem;
+    line-height: 1.75;
+  }
+
+  .key {
+    color: var(--owo-dusk);
+  }
+
+  .mark {
+    color: var(--owo-persona);
+    font-weight: 650;
+  }
+
+  /* The Identity writes this part in its own words, so it is set in the casual voice. */
+  .prose {
+    font-variation-settings: "MONO" 1, "CASL" 1;
+  }
+
+  /* Hosts */
+
+  .hosts {
+    display: grid;
+    margin-top: 3rem;
+    border-top: 1px solid var(--owo-line);
+  }
+
+  .host {
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--owo-line);
+  }
+
+  .host-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variation-settings: "CASL" 1;
+  }
+
+  .host-text {
+    max-width: 52ch;
+    margin-top: 0.375rem;
+    color: var(--owo-dusk);
+    line-height: 1.6;
+  }
+
+  @media (min-width: 52rem) {
+    .host {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
+      align-items: baseline;
+      gap: 2rem;
+    }
+
+    .host-text,
+    .host .chip {
+      margin-top: 0;
+    }
+  }
+
+  .inline {
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.3125rem;
+    background: var(--owo-surface);
+    color: var(--owo-paper);
+    font-size: 0.875em;
+  }
+
+  /* Footer */
+
+  .site-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    border-top: 1px solid var(--owo-line);
+    background: var(--owo-night);
+  }
+
+  .footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-block: 0.875rem calc(0.875rem + env(safe-area-inset-bottom));
+    color: var(--owo-dusk);
+    font-size: 0.875rem;
+  }
+
+  .footer-row ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .footer-row a {
+    transition: color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .footer-row a:hover {
+      color: var(--owo-paper);
+    }
+  }
+</style>

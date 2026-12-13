@@ -1,0 +1,33 @@
+{
+  "name": "owo-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The owo site: the landing page and the product docs, built with Blume",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+  },
+  "scripts": {
+    "build": "blume build",
+    "dev": "blume dev",
+    "lat": "lat-core --dir .. check",
+    "validate": "blume validate"
+  },
+  "devDependencies": {
+    "@base-ui/react": "1.9.0",
+    "@cloudflare/vite-plugin": "2.0.1",
+    "@lat.md/core": "0.1.6",
+    "blume": "2.2.7",
+    "cf": "1.0.0",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
+    "vite": "8.4.2"
+  },
+  "imports": {
+    "#components/*": "./components/*.tsx",
+    "#hooks/*": "./hooks/*.ts",
+    "#lib/*": "./lib/*.ts"
+  }
+}
