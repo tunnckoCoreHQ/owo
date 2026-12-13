@@ -154,11 +154,11 @@ const session = [
         </svg>
 
         <div class="hero-text">
-          <h1 class="display">Your agent stays itself in every app.</h1>
+          <h1 class="display">Portable bots, no lock-in</h1>
           <p class="lede">
-            owo keeps your agent's identity in a folder of plain files: who it is, what it has lived, and the work it does.
-            Claude Code, any ACP agent and remote chats over MCP all load the same folder, and owo writes each chat back
-            into it.
+            Bot apps sell you memory, then keep it, and your bot lives in a walled garden. With <strong>owo</strong>, your bot
+            memory lives in plain files you own. Serve it over MCP, and any agent or chat app can use <strong>owo</strong> identity
+            from anywhere.
           </p>
         </div>
 
@@ -426,16 +426,20 @@ the drying, the cooling, the night between a sketch and a decision.</span>
 
   /* Hero */
 
+  /* The hero fills the screen under the transparent 4rem header, and the same 4rem below keeps its content centered on the screen. */
   .hero {
+    display: grid;
+    align-items: center;
+    min-height: 100dvh;
     margin-top: -4rem;
-    padding-top: 4rem;
+    padding-block: 4rem;
     overflow: clip;
   }
 
   .hero-grid {
     display: grid;
     gap: 2rem;
-    padding-block: 2.5rem 4.5rem;
+    padding-block: 1.5rem;
   }
 
   .face {
@@ -486,12 +490,12 @@ the drying, the cooling, the night between a sketch and a decision.</span>
   }
 
   .lede {
-    max-width: 58ch;
+    max-width: 68ch;
     margin-top: 1.5rem;
     color: var(--owo-dusk);
     font-size: 1.125rem;
     line-height: 1.6;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   .actions {
@@ -647,7 +651,7 @@ the drying, the cooling, the night between a sketch and a decision.</span>
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: 4rem;
       row-gap: 2.5rem;
-      padding-block: 5.5rem 7rem;
+      padding-block: 2rem;
     }
 
     .face {
@@ -1002,7 +1006,11 @@ the drying, the cooling, the night between a sketch and a decision.</span>
   /* Footer */
 
   .site-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
     border-top: 1px solid var(--owo-line);
+    background: var(--owo-night);
   }
 
   .footer-row {
@@ -1011,7 +1019,7 @@ the drying, the cooling, the night between a sketch and a decision.</span>
     align-items: center;
     justify-content: space-between;
     gap: 1rem 2rem;
-    padding-block: 2rem;
+    padding-block: 0.875rem calc(0.875rem + env(safe-area-inset-bottom));
     color: var(--owo-dusk);
     font-size: 0.875rem;
   }
