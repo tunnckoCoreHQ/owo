@@ -526,7 +526,8 @@ fn acp_inject_puts_the_context_in_the_first_prompt() {
     p.read();
     p.read();
     let got: Value = serde_json::from_str(&p.send(&prompt(2, "hello"))).unwrap();
-    assert_eq!(got["params"]["prompt"][0]["text"], context);
+    let block = format!("<owo_identity>\n{context}\n</owo_identity>");
+    assert_eq!(got["params"]["prompt"][0]["text"], block);
     assert_eq!(got["params"]["prompt"][1]["text"], "hello");
     assert_eq!(p.read(), end(2));
     assert_eq!(p.send(&prompt(3, "again")), prompt(3, "again"));

@@ -5,7 +5,12 @@ use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
+mod v2;
+
 const NONE: &str = "_none";
+
+/// The element that holds the identity block, so that a replayed prompt can leave it out.
+const BLOCK: (&str, &str) = ("<owo_identity>\n", "\n</owo_identity>");
 
 struct Setup {
     identities: Vec<(String, String)>,
@@ -32,7 +37,16 @@ impl Setup {
             .ok()
     }
 
-    fn option(&self, current: Option<&str>) -> Value {
+    /// The owo MCP server, as an entry of `mcpServers` in the given version of ACP.
+    fn server(&self, v2: bool) -> Option<Value> {
+        let mut server = self.server.clone()?;
+        if v2 {
+            server["type"] = json!("stdio");
+        }
+        Some(server)
+    }
+
+    fn option(&self, current: Option<&str>, v2: bool) -> Value {
         let mut options = vec![json!({ "value": NONE, "name": "None" })];
         options.extend(
             self.identities
@@ -40,7 +54,7 @@ impl Setup {
                 .map(|(slug, name)| json!({ "value": slug, "name": name })),
         );
         json!({
-            "id": "identity",
+            (if v2 { "configId" } else { "id" }): "identity",
             "name": "Identity",
             "description": "The owo identity this session records into",
             "category": "_owo",
@@ -62,6 +76,7 @@ impl Setup {
 }
 
 enum Pending {
+    Initialize,
     New,
     Load(String),
     Resume(String),
@@ -102,11 +117,16 @@ struct Push {
     identity: String,
     session: String,
     turns: Vec<crate::Turn>,
+    replay: bool,
 }
 
 #[derive(Default)]
 struct State {
     start: Option<String>,
+    /// The agent answered `initialize` with version 2 of ACP.
+    v2: bool,
+    /// The sessions of the client on version 2. The child sessions of an agent are not here.
+    transcripts: HashMap<String, v2::Transcript>,
     pending: HashMap<String, Pending>,
     needs_identity_block: HashSet<String>,
     prompts: HashMap<String, VecDeque<Prompt>>,
@@ -125,16 +145,34 @@ impl State {
     }
 
     fn options(&mut self, setup: &Setup, session: &str) -> Value {
+        let v2 = self.v2;
         let s = self.session(session);
         let mut all = s.options.clone();
-        all.push(setup.option(s.identity.as_deref()));
+        let picker = setup.option(s.identity.as_deref(), v2);
+        all.push(picker);
         all.into()
     }
 
     fn commands(&mut self, session: &str) -> Value {
         let mut all = self.session(session).commands.clone();
-        all.push(json!({ "name": "owo", "description": "Switch the owo identity of this session", "input": { "hint": "identity" } }));
+        let mut owo = json!({ "name": "owo", "description": "Switch the owo identity of this session", "input": { "hint": "identity" } });
+        if self.v2 {
+            owo["type"] = json!("command");
+            owo["input"]["type"] = json!("text");
+        }
+        all.push(owo);
         all.into()
+    }
+
+    fn transcript(&mut self, session: &str) -> &mut v2::Transcript {
+        self.transcripts.entry(session.into()).or_default()
+    }
+
+    fn end(&mut self, session: &str, ended: v2::Ended) -> Vec<Push> {
+        if ended.needs_identity_block {
+            self.needs_identity_block.insert(session.into());
+        }
+        ended.pushes
     }
 
     fn switch(&mut self, session: &str, to: Option<String>) -> bool {
@@ -152,14 +190,29 @@ impl State {
     }
 }
 
-fn push_of(identity: Option<String>, session: &str, turns: Vec<crate::Turn>) -> Option<Push> {
-    let id = identity?;
-    let name = format!("{session}.{id}");
-    (!turns.is_empty()).then_some(Push {
-        identity: id,
-        session: name,
-        turns,
-    })
+/// One push for each identity of the turns, in the order they appear. Turns with no identity are
+/// not stored.
+fn pushes_of(session: &str, turns: Vec<(Option<String>, crate::Turn)>, replay: bool) -> Vec<Push> {
+    let mut pushes: Vec<Push> = vec![];
+    for (identity, turn) in turns {
+        let Some(identity) = identity else { continue };
+        match pushes.iter_mut().find(|p| p.identity == identity) {
+            Some(push) => push.turns.push(turn),
+            None => pushes.push(Push {
+                session: format!("{session}.{identity}"),
+                identity,
+                turns: vec![turn],
+                replay,
+            }),
+        }
+    }
+    pushes
+}
+
+fn pushes_of_prompt(session: &str, prompt: Prompt) -> Vec<Push> {
+    let (identity, replay) = (prompt.identity.clone(), prompt.replay);
+    let turns = turns(prompt).into_iter().map(|t| (identity.clone(), t));
+    pushes_of(session, turns.collect(), replay)
 }
 
 #[derive(Debug, Clone)]
@@ -416,9 +469,14 @@ impl Proxy {
         let open: Vec<_> = st.prompts.drain().collect();
         for (session, open) in open {
             for prompt in open {
-                if let Some(push) = push_of(prompt.identity.clone(), &session, turns(prompt)) {
+                for push in pushes_of_prompt(&session, prompt) {
                     let _ = pusher.send(push);
                 }
+            }
+        }
+        for (session, mut transcript) in st.transcripts.drain() {
+            for push in transcript.take(&session) {
+                let _ = pusher.send(push);
             }
         }
         drop((st, pusher));
@@ -450,6 +508,10 @@ fn from_client(msg: &mut Value, state: &Mutex<State>, setup: &Setup) -> Option<R
         .and_then(|p| p["sessionId"].as_str())
         .map(String::from);
     match method.as_str() {
+        "initialize" => {
+            st.pending.insert(key, Pending::Initialize);
+            return None;
+        }
         "session/new" | "session/load" | "session/resume" => {
             match (method.as_str(), &session) {
                 ("session/new", _) => {
@@ -466,15 +528,19 @@ fn from_client(msg: &mut Value, state: &Mutex<State>, setup: &Setup) -> Option<R
                     st.pending.insert(key, Pending::Load(s.clone()));
                 }
                 ("session/resume", Some(s)) => {
+                    if st.v2 {
+                        let replay = params.as_ref().is_some_and(|p| !p["replayFrom"].is_null());
+                        st.transcript(s).replay = replay;
+                    }
                     st.pending.insert(key, Pending::Resume(s.clone()));
                 }
                 _ => {}
             }
-            let (params, server) = (params?, setup.server.as_ref()?);
+            let (params, server) = (params?, setup.server(st.v2)?);
             match params.get_mut("mcpServers").and_then(Value::as_array_mut) {
                 // A server the client already named `owo` stays the only one.
                 Some(servers) if servers.iter().any(|s| s["name"] == "owo") => return None,
-                Some(servers) => servers.push(server.clone()),
+                Some(servers) => servers.push(server),
                 None => params["mcpServers"] = json!([server]),
             }
         }
@@ -500,8 +566,9 @@ fn from_client(msg: &mut Value, state: &Mutex<State>, setup: &Setup) -> Option<R
             let session = session?;
             let prompt = params?.get_mut("prompt")?.as_array_mut()?;
             if let Some(arg) = command(prompt) {
+                let arg = arg.to_string();
                 return Some(Reply::Answer(run_command(
-                    &mut st, setup, &session, &id, arg,
+                    &mut st, setup, &session, &id, &arg, prompt,
                 )));
             }
             let user: Vec<&str> = typed(prompt).collect();
@@ -513,18 +580,27 @@ fn from_client(msg: &mut Value, state: &Mutex<State>, setup: &Setup) -> Option<R
                 .then(|| identity.as_deref().and_then(|i| setup.identity_block(i)))
                 .flatten();
             let has_identity_block = text.is_some();
-            st.prompts
-                .entry(session.clone())
-                .or_default()
-                .push_back(Prompt {
+            if st.v2 {
+                st.transcript(&session).ask(v2::Asked {
                     request: key.clone(),
-                    user,
-                    has_identity_block,
+                    text: user,
                     identity,
-                    ..Default::default()
+                    has_identity_block,
                 });
+            } else {
+                st.prompts
+                    .entry(session.clone())
+                    .or_default()
+                    .push_back(Prompt {
+                        request: key.clone(),
+                        user,
+                        has_identity_block,
+                        identity,
+                        ..Default::default()
+                    });
+            }
             st.pending.insert(key, Pending::Prompt(session.clone()));
-            let text = text?;
+            let text = format!("{}{}{}", BLOCK.0, text?, BLOCK.1);
             prompt.insert(0, json!({ "type": "text", "text": text }));
         }
         _ => return None,
@@ -534,12 +610,19 @@ fn from_client(msg: &mut Value, state: &Mutex<State>, setup: &Setup) -> Option<R
 
 /// The text a person typed, from the text blocks of a prompt. A client such as T3 Code adds its
 /// own instructions as XML-like elements: the content of a `<user_request>` element is the
-/// typed text, and a block made only of other such elements is left out.
+/// typed text, and a block made only of other such elements is left out. The identity block is one
+/// of them, also when the agent joined it to the text in a replay.
 fn typed(prompt: &[Value]) -> impl Iterator<Item = &str> {
     prompt
         .iter()
         .filter(|b| b["type"] == "text")
         .filter_map(|b| b["text"].as_str())
+        .map(|text| {
+            let rest = text.strip_prefix(BLOCK.0);
+            let rest = rest.and_then(|r| r.split_once(BLOCK.1));
+            rest.map_or(text, |(_, typed)| typed.trim_start())
+        })
+        .filter(|text| !text.is_empty())
         .filter_map(|text| match text.split_once("<user_request>") {
             Some((_, rest)) => rest
                 .split_once("</user_request>")
@@ -574,7 +657,14 @@ fn command(prompt: &[Value]) -> Option<&str> {
     (name == "/owo").then_some(arg.trim())
 }
 
-fn run_command(st: &mut State, setup: &Setup, session: &str, id: &Value, arg: &str) -> Vec<Value> {
+fn run_command(
+    st: &mut State,
+    setup: &Setup,
+    session: &str,
+    id: &Value,
+    arg: &str,
+    prompt: &[Value],
+) -> Vec<Value> {
     let to = match arg {
         "" => None,
         "none" => Some(None),
@@ -603,18 +693,25 @@ fn run_command(st: &mut State, setup: &Setup, session: &str, id: &Value, arg: &s
             names.join(", ")
         )
     };
-    let mut out = vec![update(
-        session,
+    let mut answer = vec![
         json!({ "sessionUpdate": "agent_message_chunk", "content": { "type": "text", "text": text } }),
-    )];
+    ];
     if changed && st.session(session).picker {
         let options = st.options(setup, session);
-        out.push(update(
-            session,
-            json!({ "sessionUpdate": "config_option_update", "configOptions": options }),
-        ));
+        answer.push(json!({ "sessionUpdate": "config_option_update", "configOptions": options }));
     }
-    out.push(json!({ "jsonrpc": "2.0", "id": id, "result": { "stopReason": "end_turn" } }));
+    let response = |result: Value| json!({ "jsonrpc": "2.0", "id": id, "result": result });
+    if st.v2 {
+        let user = clock_id();
+        answer[0]["messageId"] = json!(clock_id());
+        let updates = st.transcript(session).local_prompt(&user, prompt, answer);
+        let updates = updates.into_iter().map(|u| update(session, u));
+        return std::iter::once(response(json!({ "messageId": user })))
+            .chain(updates)
+            .collect();
+    }
+    let mut out: Vec<_> = answer.into_iter().map(|u| update(session, u)).collect();
+    out.push(response(json!({ "stopReason": "end_turn" })));
     out
 }
 
@@ -626,7 +723,7 @@ fn update(session: &str, update: Value) -> Value {
 struct Agent {
     line: Option<Value>,
     after: Option<Value>,
-    push: Option<Push>,
+    pushes: Vec<Push>,
 }
 
 fn track_push_then_write(
@@ -639,11 +736,11 @@ fn track_push_then_write(
     let Agent {
         line: changed,
         after,
-        push,
+        pushes,
     } = setup
         .and_then(|s| from_agent_line(line, state, s))
         .unwrap_or_default();
-    if let Some(push) = push {
+    for push in pushes {
         let _ = pusher.send(push);
     }
     match &changed {
@@ -662,7 +759,15 @@ fn from_agent_line(line: &[u8], state: &Mutex<State>, setup: &Setup) -> Option<A
     if msg["method"] == "session/update" {
         let session = msg["params"]["sessionId"].as_str()?.to_string();
         let update = &mut msg["params"]["update"];
-        track(&mut st, &session, update);
+        let mut out = Agent::default();
+        if st.v2 {
+            let current = st.session(&session).identity.clone();
+            let transcript = st.transcripts.get_mut(&session)?;
+            let ended = transcript.update(&session, update, current.as_deref());
+            out.pushes = st.end(&session, ended);
+        } else {
+            track(&mut st, &session, update);
+        }
         match update["sessionUpdate"].as_str() {
             Some("config_option_update") => {
                 st.session(&session).options = update["configOptions"].as_array()?.clone();
@@ -672,12 +777,10 @@ fn from_agent_line(line: &[u8], state: &Mutex<State>, setup: &Setup) -> Option<A
                 st.session(&session).commands = update["availableCommands"].as_array()?.clone();
                 update["availableCommands"] = st.commands(&session);
             }
-            _ => return None,
+            _ => return Some(out),
         }
-        return Some(Agent {
-            line: Some(msg),
-            ..Agent::default()
-        });
+        out.line = Some(msg);
+        return Some(out);
     }
     if msg.get("method").is_some() {
         return None;
@@ -686,14 +789,31 @@ fn from_agent_line(line: &[u8], state: &Mutex<State>, setup: &Setup) -> Option<A
     let error = msg.get("error").is_some();
     let mut out = Agent::default();
     let (session, new) = match st.pending.remove(&request)? {
+        Pending::Initialize => {
+            // Some agents answer version 2 with the shapes of version 1. Only version 2 has `info`.
+            let result = &msg["result"];
+            st.v2 = result["protocolVersion"].as_u64() >= Some(2) && result["info"].is_object();
+            return None;
+        }
         Pending::New => (msg["result"]["sessionId"].as_str()?.to_string(), true),
-        Pending::Resume(session) => (session, false),
-        Pending::Load(session) => {
-            out.push = finish(&mut st, &session, &request, error);
+        Pending::Resume(session) => {
+            if st.v2 {
+                out.pushes = st.transcript(&session).end_replay(&session).pushes;
+            }
             (session, false)
         }
+        Pending::Load(session) => {
+            out.pushes = finish(&mut st, &session, &request, error);
+            (session, false)
+        }
+        Pending::Prompt(session) if st.v2 => {
+            let message = msg["result"]["messageId"].as_str();
+            let ended = st.transcript(&session).answer(&request, message);
+            out.pushes = st.end(&session, ended);
+            return Some(out);
+        }
         Pending::Prompt(session) => {
-            out.push = finish(&mut st, &session, &request, error);
+            out.pushes = finish(&mut st, &session, &request, error);
             return Some(out);
         }
         Pending::Config(session) => {
@@ -718,6 +838,12 @@ fn from_agent_line(line: &[u8], state: &Mutex<State>, setup: &Setup) -> Option<A
     st.session(&session).options = agent.unwrap_or_default();
     if picker {
         msg["result"]["configOptions"] = st.options(setup, &session);
+    }
+    if st.v2 {
+        st.transcript(&session);
+        let agent = msg["result"]["availableCommands"].as_array().cloned();
+        st.session(&session).commands = agent.unwrap_or_default();
+        msg["result"]["availableCommands"] = st.commands(&session);
     }
     let commands = st.commands(&session);
     out.after = Some(update(
@@ -744,13 +870,18 @@ fn track(st: &mut State, session: &str, update: &Value) -> Option<()> {
     Some(())
 }
 
-fn finish(st: &mut State, session: &str, request: &str, error: bool) -> Option<Push> {
-    let open = st.prompts.get_mut(session)?;
-    let prompt = open.remove(open.iter().position(|t| t.request == request)?)?;
+fn finish(st: &mut State, session: &str, request: &str, error: bool) -> Vec<Push> {
+    let prompt = st.prompts.get_mut(session).and_then(|open| {
+        let position = open.iter().position(|t| t.request == request)?;
+        open.remove(position)
+    });
+    let Some(prompt) = prompt else {
+        return vec![];
+    };
     if prompt.has_identity_block && error {
         st.needs_identity_block.insert(session.into());
     }
-    push_of(prompt.identity.clone(), session, turns(prompt))
+    pushes_of_prompt(session, prompt)
 }
 
 fn turns(prompt: Prompt) -> Vec<crate::Turn> {
@@ -816,10 +947,18 @@ fn push(
     Push {
         identity,
         session,
-        turns,
+        mut turns,
+        replay,
     }: Push,
 ) {
     let run = owo.identities(&identity).and_then(|ids| {
+        if replay {
+            let stored = stored_elsewhere(&ids, &identity, &session);
+            turns.retain(|t| !stored.contains(&t.id));
+            if turns.is_empty() {
+                return Ok(crate::SyncReport::default());
+            }
+        }
         ids.sync()?
             .push(&session, &turns, &crate::SyncOptions::default())
     });
@@ -831,4 +970,18 @@ fn push(
         }
         Err(e) => owo.warn(&e.to_string()),
     }
+}
+
+/// The ids of the turns that the session stored under another identity. A replay has the whole
+/// session, also the part before or after a switch.
+fn stored_elsewhere(ids: &crate::Identities, identity: &str, session: &str) -> HashSet<String> {
+    let session = session.strip_suffix(identity).unwrap_or(session);
+    ids.list()
+        .into_iter()
+        .filter(|other| other.slug != identity)
+        .flat_map(|other| {
+            let dir = ids.config.identities_dir.join(&other.slug);
+            crate::sync::pushed_ids(&dir, &format!("{session}{}", other.slug))
+        })
+        .collect()
 }

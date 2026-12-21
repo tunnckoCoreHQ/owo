@@ -312,6 +312,18 @@ fn drop_cut_off_line(bytes: &mut Vec<u8>) {
     bytes.truncate(bytes.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1));
 }
 
+/// The ids of the turns pushed for `session` to the identity in `dir`; none without a turns file.
+pub(crate) fn pushed_ids(dir: &Path, session: &str) -> Vec<String> {
+    let Ok(stored) = crate::write::read_to_string(&dir.join(turns_file(session))) else {
+        return vec![];
+    };
+    // Line by line, so that a line cut off in a crash hides no other.
+    stored
+        .lines()
+        .filter_map(|line| parse(line, Format::Jsonl).ok()?.pop()?.id)
+        .collect()
+}
+
 pub fn push(req: &StartRequest, turns: &[Turn]) -> Result<SyncReport> {
     check_session(req.session)?;
     let _lock = Lock::take(req.dir, req.session)?;

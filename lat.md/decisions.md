@@ -151,9 +151,29 @@ When client input ends, the proxy closes agent input. When agent output ends, or
 
 For `owo acp`, the binary starts the agent with its stderr inherited, passes the process streams, and exits with the code of the agent. When the client closed its stdout, the binary stops the agent and exits with an I/O error. It ignores SIGPIPE, so an agent that closes its stdin early does not kill it.
 
+The proxy speaks version 1 and version 2 of ACP, and the answer of the agent to `initialize` picks the one; see [[decisions#ACP proxy passes lines through#Version 2 of ACP]].
+
 A line the proxy does not change is written as the bytes it read, in order, also when it is not JSON or names an unknown method. A line it changes is parsed and written again as one JSON line. A line the JSON parser refuses, such as one with a lone surrogate escape, passes unchanged and is not read for turns.
 
 At start the proxy resolves an identity from `-i`, `OWO_IDENTITY` or the config, loads it, checks the project, and lists the identities. With no identity in the identities dir, it changes and stores nothing. An identity with no folder, or a project that is not found, is a config error before the agent starts.
+
+### Version 2 of ACP
+
+The connection is on version 2 when the result of `initialize` has a `protocolVersion` of 2 or more and the `info` field. Some agents answer 2 with the shapes of version 1, and those have no `info`. T3 Code uses the same test.
+
+The proxy never changes the version. On version 2 it writes these shapes:
+
+| What | Version 1 | Version 2 |
+| :- | :- | :- |
+| The owo MCP server | No `type` | `"type": "stdio"` |
+| The picker | `id` | `configId` |
+| The `owo` command | No `type` | `"type": "command"`, and `"type": "text"` in `input` |
+| The commands of a session | `available_commands_update` | Also `availableCommands` in the setup response |
+| A replay | `session/load` | `session/resume` with `replayFrom` |
+
+Version 2 has no `modes`, so each session gets the picker.
+
+The agent answers `session/prompt` when it takes the prompt, and the result is the `messageId` of the user message. The work ends with a `state_update` of `idle`. The struct `Transcript` in `acp/v2.rs` records a session from these updates; see [[decisions#ACP proxy passes lines through#Turns]].
 
 ### Identity of a session
 
@@ -177,6 +197,8 @@ A `session/prompt` whose first text block is `/owo`, alone or with an argument, 
 
 The answer is one `agent_message_chunk` that names the new identity, or the current one and the names to choose from. When the identity changed, a `config_option_update` with the full list follows. The response ends with `stopReason` `end_turn`.
 
+On version 2 the proxy gives the prompt its whole lifecycle, because a client waits for `idle`: the response with a `messageId`, the `user_message`, `running`, the answer, and `idle`. While the agent works, the proxy leaves out both states, because the agent still reports its own `idle`.
+
 ### How the agent gets the identity
 
 The proxy gives the agent the identity in one of two ways: an MCP server named `owo` by default, or the context text in the prompt with `inject`.
@@ -185,11 +207,11 @@ By default the proxy adds the server to `mcpServers` of `session/new`, `session/
 
 For `owo acp` the command is the path of its own binary, or `owo` when the path is unknown. The arguments are `mcp -D <owo-dir> -R <identities-dir>` with absolute paths, then `-c <config>` only for a config selected by flag or variable, `--project` when selected and `-i` when resolved at start. A default config stays implicit, so a missing default config is still valid, and the agent may start the server from another folder.
 
-The identity block, the text the proxy puts first in a prompt, tells the agent to load the identity with the `context` tool of that server, with `identity` set to the identity of the session. The identity can change after the agent started the server, so the argument is always set.
+The identity block, the text the proxy puts first in a prompt, tells the agent to load the identity with the `context` tool of that server, with `identity` set to the identity of the session. It is in an `<owo_identity>` element, so a replayed prompt can leave it out of the user turn. The identity can change after the agent started the server, so the argument is always set.
 
-With `inject` (the flag `--inject`), the proxy adds no server, and the identity block is the text of `owo -i <identity> context`, read when a prompt gets the block. When that read fails, the proxy writes one warning line and injects nothing. With `inject` and no identity in the identities dir, `Proxy::new` returns a usage error.
+With `inject` (the flag `--inject`), the proxy adds no server, and the identity block holds the text of `owo -i <identity> context`, read when a prompt gets the block. When that read fails, the proxy writes one warning line and injects nothing. With `inject` and no identity in the identities dir, `Proxy::new` returns a usage error.
 
-The block goes first in the first `session/prompt` of a session from `session/new` that has an identity, and in the first prompt after a switch to another identity. A switch to none injects nothing, and the stored user turn leaves the block out. When the agent answers a prompt that carried the block with an error, the next prompt carries it. A loaded or resumed session gets no block until a switch.
+The block goes first in the first `session/prompt` of a session from `session/new` that has an identity, and in the first prompt after a switch to another identity. A switch to none injects nothing, and the stored user turn leaves the block out. When the agent answers a prompt that carried the block with an error, the next prompt carries it. On version 2 this is also so when the work ends with the `stopReason` `error`. A loaded or resumed session gets no block until a switch.
 
 The proxy does not use the ACP `systemPrompt` field: the spec made it stable on 2026-11-06, and agents do not advertise it yet. A `systemPrompt` of the client passes unchanged.
 
@@ -203,9 +225,22 @@ Assistant turns come from `agent_message_chunk` updates with text. Chunks with t
 
 The proxy stores the turns of a prompt at the response to its `session/prompt`, and replayed turns at the response to `session/load`. It stores them for the identity the session had when the request was sent, with `<sessionId>.<identity>` as the session, so two identities never share a turns file. When the agent exits, it stores the turns of the open prompts.
 
+On version 2 the turns are the messages of the session, in the order they appear, and the proxy stores them at `idle`, at `replay_complete`, or when the agent exits:
+
+- An update with the whole `content` replaces the text of its message, and a chunk adds to it.
+- The text of a user turn is the typed text of the request, matched by the `messageId` of the response. In a replay it is the typed text of the message.
+- A prompt the agent refuses is not stored, because the agent did not take it.
+- A message belongs to the identity of the prompt it follows. Work that the agent starts itself, such as a follow-up to a background task, belongs to the current identity.
+- An `idle` that ends no work stores nothing, because agents repeat it.
+- Only sessions that the client opened are read, so the child sessions of subagents are not stored.
+
+A replay has the whole session, and T3 Code asks for one each time it opens a thread again. So the proxy leaves out each replayed turn that the session stored under another identity.
+
 A failed push is one warning line. A `sessionId` outside the letters, digits, `-`, `_` and `.` that `sync push` takes fails each push this way. The proxy gives `sync push` the default run size, so a due push writes the slice and the prompt. A host finds the pending runs with `owo sync due`; with `auto_ingest` the proxy runs them, see [[decisions#ACP proxy runs the ingest in the background]].
 
 The id of an assistant turn is its `messageId`. ACP gives `session/prompt` no message id, so the id of a user turn is the first agent `messageId` of that prompt plus `.user`. A live turn with no such id gets an id from the clock, so it is stored once. A replayed chunk with no `messageId` is not stored, because it cannot be told from a stored one, and a replayed turn with a stored id adds nothing.
+
+On version 2 the id of a user turn is its own `messageId` plus `.user`. The spec keeps that id in a replay, and it makes ids unique only among the messages of one role, so the suffix stays.
 
 ## ACP proxy runs the ingest in the background
 

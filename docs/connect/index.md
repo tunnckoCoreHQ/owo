@@ -10,7 +10,7 @@ The files of your identities live on the computer where the `owo` command runs. 
 | Your app | Use |
 | --- | --- |
 | Claude Code, on the same computer | [Two hooks that run `owo`](claude-code.mdx) |
-| T3 Code, Zed or another app that runs ACP agents, on the same computer | [`owo acp`](acp.mdx), or [`owo mcp`](mcp.md) for an agent that `owo acp` does not support yet |
+| T3 Code, Zed or another app that runs ACP agents, on the same computer | [`owo acp`](acp.mdx) |
 | Codex, OpenCode or another app that can start an MCP server | [`owo mcp`](mcp.md) |
 | A chat app on the web, or an app on another computer | [`owo mcp --remote`](remote.mdx) |
 | A bot that you write | [The command or the Rust library](your-bot.md) |
