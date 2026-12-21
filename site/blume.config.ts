@@ -14,7 +14,7 @@ copyFileSync(
 export default defineConfig({
   title: "owo",
   description:
-    "Oracle testing for Rust. You state a law of your code, and Orckales proves that your tests enforce it.",
+    "owo keeps the identity and the memory of a bot in plain files that you own. Any app, agent or bot can load them.",
   logo: `/${logo}.svg`,
   basePath: "/docs",
   content: {
@@ -49,37 +49,39 @@ export default defineConfig({
           collapsed: false,
           items: [
             "/guide/install",
-            "/guide/property",
-            "/guide/gap-check",
+            "/guide/first-identity",
             "/guide/commands",
-            "/guide/agents",
+            "/guide/sync",
+            "/guide/reflection",
+            "/guide/export",
+          ],
+        },
+        {
+          label: "Connect an app",
+          icon: "plug",
+          collapsed: false,
+          items: [
+            "/connect",
+            "/connect/claude-code",
+            "/connect/acp",
+            "/connect/mcp",
+            "/connect/remote",
+            "/connect/your-bot",
+            "/connect/skill",
           ],
         },
         {
           label: "Reference",
           icon: "library",
+          collapsed: false,
           items: [
-            "/reference/guide",
-            "/reference/api",
-            "/reference/gaps",
-            "/reference/glossary",
-            "/reference/checklist",
-            "/reference/law-block",
-            "/reference/law-worksheet",
-            "/reference/model-styles",
+            "/reference/configuration",
+            "/reference/cli",
+            "/reference/mcp-tools",
+            "/reference/files",
+            "/reference/lint",
             "/reference/problems",
-          ],
-        },
-        {
-          label: "Cards",
-          icon: "layers",
-          items: [
-            "/reference/law-discovery",
-            "/reference/challenge-review",
-            "/reference/tension-scan",
-            "/reference/law-restructuring",
-            "/reference/design-grammar",
-            "/reference/mutant-gap-search",
+            "/reference/glossary",
           ],
         },
       ],
@@ -95,7 +97,7 @@ export default defineConfig({
   agents: {
     llmsTxt: {
       details:
-        "Use Orckales when Rust code has a promise that tests must enforce, and when you must know which production code no test judges. You write an oracle with the library `owo-core`: a model, a driver, a check, and a calibration for one law. The command `cargo orckales gaps` then changes the owned production code, one mutant at a time, and reports each change that no law rejects. Orckales is not a fuzzer and not a proof tool, and it does not generate concurrent schedules. Install it with `cargo install --locked owo-cli cargo-mutants` and add `owo-core` to the dev-dependencies. A coding agent starts with `cargo orckales skill`, which prints the skill that names every other skill and reference document.",
+        "Use owo to give a bot or an agent an identity that lasts across apps and chats. An identity is a folder of Markdown and JSON files with three parts: `persona/`, `life/` and `work/`. The files live on the computer where the `owo` command runs. Install it with `cargo install --locked owo-cli`, or with the exact version of a nightly while crates.io has no stable release. An agent on that computer runs `owo` commands. An app that runs ACP agents starts the agent with `owo acp -- <agent command>`. Any other app uses the MCP server `owo mcp`. The HTTP mode `owo mcp --remote` has no authentication. An agent starts with `owo guide`, or the MCP tool `guide`, which prints the skill for its task. The setting `auto_ingest` is off by default.",
     },
     skills: "../docs/skills",
   },

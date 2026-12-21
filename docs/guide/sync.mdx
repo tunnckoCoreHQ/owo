@@ -1,0 +1,120 @@
+---
+title: Sync and ingest
+description: How a chat becomes memory, what runs on its own, and what you must turn on.
+---
+
+A chat becomes memory in two steps. In the first step, owo cuts out the new part of the chat and stores it. In the second step, an agent reads that part and writes what matters into the identity. The first step is called sync, and the second one is called ingest.
+
+owo does the sync. An AI agent does the ingest, because it takes judgment.
+
+## The steps
+
+1. After each reply, your app tells owo about the chat. It names the file where the app keeps the chat, or sends the messages.
+2. owo counts your new messages. When there are 6 or more, a run is due.
+3. For that run, owo writes a slice and an ingest prompt. The slice is the new part of the chat as a file. The ingest prompt is a text that tells an agent exactly what to do with the slice.
+4. An agent gets the ingest prompt, reads the slice, and adds or changes entries in the identity.
+5. As its last step, the agent runs `owo sync done`. Now owo knows that this part of the chat is finished.
+
+When the agent fails, it does not run the last step. The run stays pending, so nothing is lost and you can start it again.
+
+## What runs on its own
+
+Sync needs an app that calls owo. Ingest needs something that starts an agent. owo does not start one unless you set that up.
+
+| Connection | Sync | Ingest |
+| --- | --- | --- |
+| [Claude Code](../connect/claude-code.mdx) with hooks | The hook does it after each reply | The script on that page starts it |
+| [`owo acp`](../connect/acp.mdx) | The proxy does it after each reply | Off by default. Turn on `auto_ingest`. |
+| [`owo mcp`](../connect/mcp.md), also remote | The agent calls the tool `sync_push` | The same agent does it when a run is due |
+
+> [!IMPORTANT]
+> The setting `auto_ingest` is `false` by default. An ingest starts an AI agent in the background, uses your subscription or API credits, and lets the agent edit the identity. Turn it on in [the configuration](../reference/configuration.md#auto-ingest) when you want that. The setting works only for `owo acp`.
+
+## Try it by hand
+
+You can run the whole cycle in a terminal. Save a short chat as `chat.jsonl`, with one message on each line:
+
+```json
+{"id":1,"role":"user","text":"Hi Thea"}
+{"id":2,"role":"assistant","text":"Hello"}
+{"id":3,"role":"user","text":"We met Joe at the harbor today."}
+{"id":4,"role":"assistant","text":"I liked him."}
+```
+
+Give it to owo. The value of `--session` is any id for this chat:
+
+```sh
+owo -i thea sync start --session chat-1 --transcript chat.jsonl
+```
+
+```text
+not due: 2 new user turns (every 6)
+```
+
+A turn is one message, from you or from the agent. Only your turns count. Use `--now` to take what is there without waiting for 6:
+
+```sh
+owo -i thea sync start --session chat-1 --transcript chat.jsonl --now
+```
+
+```text
+due thea 0-4
+slice sources/2026-12-21_chat-1_0-4.md
+prompt sessions/chat-1.prompt.md
+```
+
+Both paths start at the folder of the identity. Now give the prompt to an agent. This example uses Claude Code, and lets it edit files in the identities folder and run `owo` commands:
+
+```sh
+cd ~/.config/owo/identities
+claude --permission-mode acceptEdits --allowedTools "Bash(owo:*)" -p "$(cat thea/sessions/chat-1.prompt.md)"
+```
+
+The agent adds Joe and the day, and finishes the run. See the result with `owo -i thea changes`.
+
+## Runs that wait
+
+List the runs that no agent has finished:
+
+```sh
+owo sync due
+```
+
+```text
+chat-1 0-4 thea/sessions/chat-1.prompt.md
+```
+
+Each line has the id of the chat, the range of turns, and the path of the ingest prompt from the identities folder. Without `-i`, the list covers every identity.
+
+To finish a run by hand, start an agent with its prompt as above. To skip a run and record nothing, mark it as done with the second number of its range:
+
+```sh
+owo -i thea sync done --session chat-1 --until 4
+```
+
+## The kinds of chat files
+
+The option `--format` says how the app writes its chat file.
+
+| Format | The file |
+| --- | --- |
+| `jsonl` | The default. Each line is `{"role": …, "text": …}`, with an optional `id`. |
+| `claude-jsonl` | The transcript of Claude Code |
+| `opencode-json` | One JSON document with messages, as `opencode export <session>` prints it |
+
+An app with no such file sends its messages with `owo sync push`. See [Your own bot](../connect/your-bot.md#record-the-chat).
+
+## How often
+
+The number of your messages for each run is 6. Change it for every chat with `sync_every` in [the configuration](../reference/configuration.md), or for one call with `--every`. A smaller number records sooner and starts more agents.
+
+## What is stored
+
+| File | What it is |
+| --- | --- |
+| `sources/<date>_<session>_<from>-<until>.md` | A slice. Entries name it as the source of a fact, so owo keeps it. |
+| `sessions/<session>.json` | How far owo has read the chat |
+| `sessions/<session>.prompt.md` | The last ingest prompt |
+| `sessions/<session>.turns.jsonl` | The messages of a chat that the app sent to owo |
+
+A slice holds the text of the chat as it was. When a chat had a password or a private detail in it, the slice has it too. Remember that before you share the folder of an identity.

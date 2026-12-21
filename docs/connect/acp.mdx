@@ -1,0 +1,120 @@
+---
+title: T3 Code and ACP apps
+description: Run an agent through owo acp, so that T3 Code, Zed or another ACP app gets the identity and records the chat.
+sidebar:
+  label: T3 Code and ACP apps
+---
+
+ACP, the [Agent Client Protocol](https://agentclientprotocol.com), is how some apps talk to coding agents. The app starts the agent as a program and sends it messages. With `owo acp`, the app starts owo, and owo starts the agent. owo passes everything through, gives the agent its identity and records the chat.
+
+```sh
+owo -i thea acp -- opencode acp
+```
+
+Everything after `--` is the command of your agent. You do not run this line in a terminal yourself. You put it in the settings of the app.
+
+## Which agents work
+
+> [!WARNING]
+> The command `owo acp` works with version 1 of ACP. When the app and the agent both choose the version 2 preview, owo cannot do its work. The app shows the error `Invalid params` for a new chat, or owo records your messages without the replies.
+
+The app asks for a version, and the agent answers with the version that both use. These are the results with owo, checked in December 2026:
+
+| Agent | App asks for version 1 | App asks for version 2, as T3 Code does |
+| --- | --- | --- |
+| OpenCode, `opencode acp` | Works | Works, because OpenCode answers with version 1 |
+| Claude, `claude-agent-acp` 0.119.0 | Works | Does not work |
+| Codex, `codex-acp` 2.16.1 | Works | Does not work |
+
+For Claude and Codex in T3 Code, add owo to the agent itself as an [MCP server](mcp.md), and do not use `owo acp`.
+
+## T3 Code
+
+owo must be on the computer that runs your T3 Code server.
+
+1. Open **Settings → Providers → Add provider**.
+2. Select **Show more**, then **Local ACP command**.
+3. For the executable, enter `owo`, or its full path from `which owo`.
+4. Add the arguments, one in each row: `-i`, `thea`, `acp`, `--`, `opencode`, `acp`.
+5. Give it a name, such as "Thea".
+
+Start a thread with this provider. T3 Code shows a setting named **Identity** beside the other options of the agent.
+
+## Zed
+
+Add an agent to the `settings.json` of Zed:
+
+```json
+{
+  "agent_servers": {
+    "Thea": {
+      "type": "custom",
+      "command": "owo",
+      "args": ["-i", "thea", "acp", "--", "opencode", "acp"],
+      "env": {}
+    }
+  }
+}
+```
+
+For another app, use the same command and arguments in the place where the app takes a custom ACP agent.
+
+## Switch the identity in a chat
+
+The app gets an option named Identity, with every identity and None. When the app has no place for such options, type a command in the chat:
+
+| You type | What happens |
+| --- | --- |
+| `/owo` | Shows the identity of this chat and the names you can pick |
+| `/owo reviewer` | Switches this chat to `reviewer` |
+| `/owo none` | Stops loading an identity and stops recording |
+
+The agent does not see these messages. owo stores the part of the chat under each identity separately.
+
+You can leave out `-i`. A chat then starts with the identity from your configuration, or with the only one you have. With several identities and none chosen, it starts with none, and owo records nothing until you pick one.
+
+## How the agent gets the identity
+
+By default, owo adds its MCP server to the agent. Before your first message, it adds a short text that tells the agent to load the identity with the tool `context`. The agent can then also search the identity and write to it.
+
+With `--inject`, owo puts the whole context in front of your first message and adds no MCP server. Use it for an agent without MCP support:
+
+```sh
+owo -i thea acp --inject -- opencode acp
+```
+
+## Record the chat
+
+owo stores your messages and the replies after each reply. When 6 of your messages are new, it writes a slice and an ingest prompt, and the run waits. See [Sync and ingest](../guide/sync.mdx).
+
+By default nothing starts an agent for that run. To let owo do it in the background, turn on `auto_ingest` in `~/.config/owo/config.toml`:
+
+```toml
+auto_ingest = true
+```
+
+The background agent uses your subscription or API credits, and it edits the identity without asking you. owo picks its command from the agent that you run:
+
+| Your agent | The command for the ingest |
+| --- | --- |
+| `claude-agent-acp`, `claude-code-acp` | `claude --permission-mode acceptEdits --allowedTools Bash(owo:*) -p` |
+| `codex-acp` | `codex exec --sandbox workspace-write --skip-git-repo-check` |
+| `opencode` | `opencode run` |
+
+For any other agent, set `ingest_command` too. Without it, `owo acp` does not start:
+
+```text
+owo: auto_ingest needs ingest_command: owo knows no ingest command for the agent "my-agent --acp" (set it in the config)
+```
+
+The page [Configuration](../reference/configuration.md#auto-ingest) shows how.
+
+## Try it and store nothing
+
+With `--dry-run`, owo stores no messages and starts no ingest. When the agent stops, it lists the files that it would have written:
+
+```sh
+owo -i thea acp --dry-run -- opencode acp
+```
+
+The agent still has the MCP server of owo, and its tools can write.

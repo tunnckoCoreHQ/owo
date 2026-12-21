@@ -1,0 +1,67 @@
+---
+title: Install
+description: Install the owo command with cargo or from a ready-made Linux binary, and see where it keeps its files.
+---
+
+owo is one program with the name `owo`. Install it on the computer where you want the files of your identities to live.
+
+## With cargo
+
+You need a current stable [Rust toolchain](https://rustup.rs).
+
+```sh
+cargo install --locked owo-cli
+```
+
+Check that it works:
+
+```sh
+owo --version
+```
+
+> [!NOTE]
+> When cargo says that it could not find `owo-cli` with version `*`, crates.io has no stable release yet. Install a nightly instead.
+
+## A nightly
+
+A nightly is a build of the newest code. Cargo installs one only when you give its exact version. The [nightly release](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly) shows the current version and the full command, which looks like this:
+
+```sh
+cargo install --locked owo-cli --version 0.1.0-nightly.20261221.131
+```
+
+## A ready-made binary for Linux
+
+Each [release](https://github.com/tunnckoCoreHQ/owo/releases) has a binary for Linux on x86_64 and on arm64. You do not need Rust for it. This example takes the nightly for x86_64:
+
+```sh
+curl -fsSL https://github.com/tunnckoCoreHQ/owo/releases/download/nightly/owo-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+mkdir -p ~/.local/bin
+mv owo ~/.local/bin/
+```
+
+For arm64, use `owo-aarch64-unknown-linux-gnu.tar.gz`. The folder that you move `owo` to must be in your `PATH`.
+
+## From the source
+
+```sh
+git clone https://github.com/tunnckoCoreHQ/owo
+cd owo
+cargo install --locked --path crates/owo-cli
+```
+
+## Where owo keeps its files
+
+There is no setup step. owo uses the folder `~/.config/owo`, and makes what it needs when you create the first identity.
+
+| Path | What it holds |
+| --- | --- |
+| `~/.config/owo/identities/` | Your identities, one folder each |
+| `~/.config/owo/config.toml` | Your settings. The file is optional. |
+| `~/.config/owo/templates/` | Your own versions of the built-in templates. The folder is optional. |
+
+When `XDG_CONFIG_HOME` is set, owo uses `$XDG_CONFIG_HOME/owo` instead. Run `owo config` to see the paths that owo uses now. To keep the identities somewhere else, see [Configuration](../reference/configuration.md).
+
+## Next
+
+[Make your first identity](first-identity.md).
