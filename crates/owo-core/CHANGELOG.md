@@ -1,0 +1,9 @@
+# owo-core
+
+## 0.1.0 — 2026-12-21
+
+### Minor changes
+
+- [30e2715](https://github.com/tunnckoCoreHQ/owo/commit/30e271553e6b5f447ac65a2cfe10fff623705a60) The first release of owo. The binary `owo` from `owo-cli` creates, indexes, lints and searches identities kept as plain Markdown files, and syncs the sessions of an app into them. It serves every command over MCP with `owo mcp`, and runs an ACP agent behind a proxy with `owo acp`. The library `owo-core` holds the same operations as typed functions. — Thanks @tunnckoCore!
+- [5353048](https://github.com/tunnckoCoreHQ/owo/commit/53530480bc28b0864797419cb6523710b84a3111) The command `owo acp` works with version 2 of ACP, which T3 Code uses with `claude-agent-acp` and `codex-acp`. New, resumed and replayed sessions get the owo MCP server, the identity, the picker and the `/owo` command, and both sides of the chat are stored once. A replay no longer stores a turn again that the session stored under another identity. — Thanks @tunnckoCore!
+
