@@ -1,0 +1,34 @@
+/* Blume stretches the layout to the full screen width, so the sidebar and the table of contents sit at the screen edges. Cap the layout width and center it. The header and footer contents line up with it. */
+@media (min-width: 64rem) {
+  body > .mx-auto.grid {
+    max-width: 84rem;
+  }
+
+  [data-blume-header],
+  [data-blume-footer] {
+    padding-inline: max(1.5rem, calc((100% - 84rem) / 2 + 1.5rem));
+  }
+}
+
+/* Blume marks the current sidebar page with a gray background only. Give it the accent color. */
+.blume-nav-link[aria-current="page"] {
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+
+.blume-nav-link[aria-current="page"] svg {
+  color: inherit;
+}
+
+/* The color names of shadcn that Blume does not define. Each one points at a token of Blume, so a component in `components/ui` follows the theme of the site. */
+@theme inline {
+  --color-card: var(--blume-code-background);
+  --color-card-foreground: var(--blume-foreground);
+  --color-primary: var(--blume-accent);
+  --color-primary-foreground: var(--blume-accent-foreground);
+  --color-secondary: var(--blume-muted);
+  --color-secondary-foreground: var(--blume-foreground);
+  --color-destructive: oklch(0.704 0.191 22.216);
+  --color-input: var(--blume-border);
+  --color-ring: var(--blume-accent);
+}

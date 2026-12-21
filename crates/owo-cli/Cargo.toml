@@ -1,0 +1,29 @@
+[package]
+name = "owo-cli"
+description = "owo: one world, one identity. CLI for living agent identities."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["agent", "identity", "memory", "mcp", "cli"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "owo"
+path = "src/main.rs"
+
+[dependencies]
+owo-core = { version = "0.0.0", path = "../owo-core" }
+anyhow = "1"
+clap = { version = "4", features = ["string"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+assert_cmd = "2"
+tempfile = "3"
+walkdir = "2"
