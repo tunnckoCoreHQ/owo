@@ -15,28 +15,37 @@ Everything after `--` is the command of your agent. You do not run this line in 
 
 ## Which agents work
 
-> [!WARNING]
-> The command `owo acp` works with version 1 of ACP. When the app and the agent both choose the version 2 preview, owo cannot do its work. The app shows the error `Invalid params` for a new chat, or owo records your messages without the replies.
+The command `owo acp` works with version 1 and version 2 of ACP. The app asks for a version, and the agent answers with the version that both use. These agents were checked in December 2026:
 
-The app asks for a version, and the agent answers with the version that both use. These are the results with owo, checked in December 2026:
-
-| Agent | App asks for version 1 | App asks for version 2, as T3 Code does |
+| Agent | Package | Version of ACP in T3 Code |
 | --- | --- | --- |
-| OpenCode, `opencode acp` | Works | Works, because OpenCode answers with version 1 |
-| Claude, `claude-agent-acp` 0.119.0 | Works | Does not work |
-| Codex, `codex-acp` 2.16.1 | Works | Does not work |
+| Claude, `claude-agent-acp` 0.119.0 | `@agentclientprotocol/claude-agent-acp` | 2 |
+| Codex, `codex-acp` 2.16.1 | `@agentclientprotocol/codex-acp` | 2 |
+| OpenCode, `opencode acp` | OpenCode itself | 1 |
 
-For Claude and Codex in T3 Code, add owo to the agent itself as an [MCP server](mcp.md), and do not use `owo acp`.
+For Claude and Codex, install the package first. It is the program that speaks ACP for the agent:
+
+```sh
+npm install -g @agentclientprotocol/claude-agent-acp @agentclientprotocol/codex-acp
+```
 
 ## T3 Code
 
-owo must be on the computer that runs your T3 Code server.
+owo and the agent must be on the computer that runs your T3 Code server.
 
 1. Open **Settings → Providers → Add provider**.
 2. Select **Show more**, then **Local ACP command**.
 3. For the executable, enter `owo`, or its full path from `which owo`.
-4. Add the arguments, one in each row: `-i`, `thea`, `acp`, `--`, `opencode`, `acp`.
-5. Give it a name, such as "Thea".
+4. Add the arguments, one in each row. Take them from the table below.
+5. Give it a name, such as "Thea on Claude".
+
+| Agent | Arguments |
+| --- | --- |
+| Claude | `-i`, `thea`, `acp`, `--`, `claude-agent-acp` |
+| Codex | `-i`, `thea`, `acp`, `--`, `codex-acp` |
+| OpenCode | `-i`, `thea`, `acp`, `--`, `opencode`, `acp` |
+
+Each thread of this provider loads the identity and records the chat. You can add one provider for each agent, and all of them can use the same identity.
 
 Start a thread with this provider. T3 Code shows a setting named **Identity** beside the other options of the agent.
 

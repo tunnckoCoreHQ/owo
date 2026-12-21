@@ -321,7 +321,7 @@ fn inject_puts_the_identity_context_in_the_first_prompt() {
     let blocks = parse(&got[2])["params"]["prompt"].clone();
     assert_eq!(
         blocks,
-        json!([{ "type": "text", "text": context }, { "type": "text", "text": "hi" }])
+        json!([{ "type": "text", "text": format!("<owo_identity>\n{context}\n</owo_identity>") }, { "type": "text", "text": "hi" }])
     );
     assert_eq!(got[3], prompt(3, "s2", &["more"]), "only the first prompt");
     assert_eq!(

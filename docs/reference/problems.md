@@ -59,10 +59,6 @@ See [Runs that wait](../guide/sync.mdx#runs-that-wait).
 2. Run `owo sync due`. When the chat is there, the ingest did not finish.
 3. Run `owo changes`. When the entry is there, the agent wrote it down. An app loads only the core files and the current state at the start of a chat, so ask the bot to search for it.
 
-## A new chat fails with Invalid params
-
-This happens with `owo acp` when the app and the agent use version 2 of ACP. See [Which agents work](../connect/acp.mdx#which-agents-work).
-
 ## Address already in use
 
 ```text
