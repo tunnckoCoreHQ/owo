@@ -1,6 +1,7 @@
 name: CI
 
-# CI of the owo workspace, on Depot CI.
+# CI of the owo workspace, on Depot CI. The merge queue of master runs only the
+# two required checks, check and test.
 #
 #   check    fmt and clippy on the workspace, then a publish dry run of the
 #            two published crates.
@@ -30,6 +31,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # The merge queue of master checks each group before it lands.
+  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -78,6 +81,8 @@ jobs:
   # Two caches keep the job fast: the pnpm store, keyed on the lockfile, and
   # the render cache of Blume, keyed on what the site is built from.
   site:
+    # The merge queue runs only the required checks.
+    if: github.event_name != 'merge_group'
     runs-on: depot-ubuntu-24.04-4
     permissions:
       contents: read
