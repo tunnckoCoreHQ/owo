@@ -34,3 +34,13 @@ pnpm build
 - The folder `docs` holds the product's documents for users and their agents: the guide, the reference documents in `docs/reference`, and the skills in `docs/skills`. The binary embeds the skills, the glossary, and the templates in `crates/owo-core/templates`, and the site publishes the whole folder. A change to a flag, an output line, or a public type updates them in the same commit.
 - The folder `lat.md` is the knowledge base of this repo, in the format of lat.md. A change to the behavior, the architecture, or a decision updates it in the same commit. The command `pnpm lat` runs `lat-core check`, which must pass.
 - Run owo only with `--root <temp dir>` in tests, reviews, and proofs. Never run it against `~/.local/share/owo`.
+
+## Merging
+
+The branch `master` has a merge queue, and the repo has auto-merge. After you open a pull request, run `gh pr merge <number> --squash` on it. You need no further permission. This rule replaces any skill that says auto-merge is off or that only `full-send` merges.
+
+The pull request enters the queue when it is approved and its checks pass. The queue runs `CI / check` and `CI / test` again on top of `master`, then lands it.
+
+- Run the command only on your own pull request. Never run it on the release pull request from `release/master`, because its merge publishes to crates.io.
+- Never use `--admin`, and never approve your own pull request.
+- When only the approval is missing, leave the merge armed and report that state.
