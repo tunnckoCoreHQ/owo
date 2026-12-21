@@ -1,0 +1,104 @@
+---
+title: Claude Code
+description: Load an identity into Claude Code with one hook, and record each chat with another.
+---
+
+A hook is a command that Claude Code runs at a fixed moment. You need two of them. One loads the identity when a chat starts. The other gives the chat to owo after each reply.
+
+You need `owo` and [`jq`](https://jqlang.org) in your `PATH`, and an identity. The examples use `thea`.
+
+## Load the identity
+
+Add this to `~/.claude/settings.json` for every project, or to `.claude/settings.json` in one project:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "owo -i thea context --voice" }]
+      }
+    ]
+  }
+}
+```
+
+Claude Code puts the output of this hook in the chat before your first message. Start a new chat and ask who it is.
+
+For work on one project, add `--project <project>` to the command in the settings of that project. For images or scenes, add `--look`.
+
+## Record the chat
+
+Save this script as `~/.config/owo/claude-sync.sh`:
+
+```sh
+#!/bin/sh
+# Hands the Claude Code session to owo, and starts an ingest when a run is due.
+[ -n "$OWO_INGEST" ] && exit 0
+
+input=$(cat)
+session=$(printf '%s' "$input" | jq -r .session_id)
+transcript=$(printf '%s' "$input" | jq -r .transcript_path)
+
+result=$(owo -i thea sync start --session "$session" --transcript "$transcript" \
+  --format claude-jsonl --json) || exit 0
+prompt=$(printf '%s' "$result" | jq -r '.data.prompt // empty')
+[ -z "$prompt" ] && exit 0
+
+cd "$(owo config --json | jq -r .data.identities_dir)" || exit 0
+OWO_INGEST=1 nohup claude --permission-mode acceptEdits --allowedTools "Bash(owo:*)" \
+  -p "$(cat "thea/$prompt")" > /dev/null 2>&1 &
+```
+
+Make it a program:
+
+```sh
+chmod +x ~/.config/owo/claude-sync.sh
+```
+
+Then add a `Stop` hook beside the `SessionStart` hook:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "owo -i thea context --voice" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "~/.config/owo/claude-sync.sh" }]
+      }
+    ]
+  }
+}
+```
+
+After each reply, the script tells owo where the chat file is. When 6 of your messages are new, owo writes a slice and an ingest prompt. The script then starts a second Claude Code in the background. That one writes what matters into the identity.
+
+> [!IMPORTANT]
+> The second Claude Code uses your subscription or API credits. It may edit files in the identities folder and run `owo` commands, and nobody checks its work first. To record chats and start no agent, delete the last three lines of the script, from `cd` on. The runs then wait until you [start them by hand](../guide/sync.mdx#runs-that-wait).
+
+The variable `OWO_INGEST` is only for this script. It stops the second Claude Code from recording its own work.
+
+## Check that it works
+
+Send a few messages, then look for the chat:
+
+```sh
+ls ~/.config/owo/identities/thea/sessions
+```
+
+There is one `.json` file for each chat. When a run was due, `owo sync due` lists it until the background agent finishes. After that, `owo -i thea changes` shows what the agent wrote.
+
+To see a result after one message, set `sync_every = 1` in [`config.toml`](../reference/configuration.md) for the test, and remove it later.
+
+## What to know
+
+- Newer versions of Claude Code keep a second copy of your message in the chat file, together with notes that Claude Code adds, such as your account email. owo counts that copy as one more message and stores it in the slice. A run can therefore be due after fewer than 6 messages. Keep the `sources/` folder private.
+- Claude Code writes the chat file a little late, so the newest reply may be missing from a slice. It is in the next one.
+
+## Add the skill
+
+The two hooks do not teach the agent how to write into the identity. When you want to say "remember this" in a chat, also add [the owo skill](skill.md).

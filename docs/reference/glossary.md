@@ -1,4 +1,4 @@
-# owo
+# owo glossary
 
 owo keeps a living agent identity as a folder of plain files. Hosts load the identity, record their sessions into it and reflect on it, so one identity lasts across hosts and projects.
 

@@ -1,0 +1,66 @@
+---
+title: Remote apps
+description: Reach your identities from a chat app or another computer over HTTP, and keep strangers out.
+---
+
+An app that does not run on the computer with owo reaches it over HTTP. Start the MCP server with `--remote`:
+
+```sh
+owo -i thea mcp --remote
+```
+
+```text
+http://127.0.0.1:4224/mcp
+```
+
+The server runs until you stop it with Ctrl+C. When port 4224 is in use, owo takes the next free one, so read the printed address. To always use one port, add `--port 4224`. owo then stops with an error when that port is in use.
+
+> [!CAUTION]
+> The server of `owo mcp --remote` has no authentication. It asks for no password and no token. Whoever can reach the address can read and change every identity in the folder, also with `-i`. They can also write files on your computer with the export tools. Never open the port to the internet without a login in front of it.
+
+## Who can reach it
+
+By default the server listens on `127.0.0.1`. Only programs on the same computer can reach that address. This is safe on a computer that you do not share.
+
+To reach it from other computers, pick one of these:
+
+**A private network.** With a VPN such as Tailscale or WireGuard, listen on the VPN address of the computer. Every device in that network then has full access.
+
+```sh
+owo -i thea mcp --remote 100.64.0.5 --port 4224
+```
+
+**SSH.** Leave the server on `127.0.0.1` and forward the port from the other computer. Only people with an SSH login get in.
+
+```sh
+ssh -N -L 4224:127.0.0.1:4224 you@home-computer
+```
+
+**A proxy with a login.** A chat app on the web needs a public `https://` address. Put a reverse proxy or a tunnel in front of owo, and let it check who is calling. owo itself has no HTTPS and no login, so the proxy must do both. Look in the documents of the app for the kinds of login that it supports.
+
+Do not listen on `0.0.0.0` unless a firewall limits who can connect. That address means every network that the computer is on, public Wi-Fi included.
+
+## Add it to the app
+
+The address ends in `/mcp`. In Claude Code on another computer:
+
+```sh
+claude mcp add --transport http owo http://100.64.0.5:4224/mcp
+```
+
+In Codex:
+
+```sh
+codex mcp add owo --url http://100.64.0.5:4224/mcp
+```
+
+A web app has a field for the address of an MCP server or a connector. Enter the address of your proxy there, with `/mcp` at the end.
+
+Then [tell the agent to use it](mcp.md#tell-the-agent-to-use-it). The agent loads the identity with `context` and records the chat with `sync_push`, as on the same computer. The files stay on the computer that runs owo.
+
+## Limits
+
+- The server answers one request at a time.
+- A request can have 8 MB at most.
+- owo refuses calls from the code of a web page. It answers `403` to each request that has an `Origin` header.
+- Paths in the tools are paths on the computer that runs owo.

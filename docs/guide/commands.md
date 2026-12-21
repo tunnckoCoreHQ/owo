@@ -1,58 +1,148 @@
 ---
-description: Every command of Orckales, and what the oracle lints report.
+title: Commands
+description: Every owo command in one table, and how to do the common jobs by hand.
 ---
 
-# Commands
+The command `owo help` lists the commands, and `owo help <command>` shows the options of one. This page groups them by job. For each option, see the [command reference](../reference/cli.md).
 
-Orckales has one cargo subcommand, `cargo orckales`, and the properties run under `cargo test`.
+## All commands
 
 | Command | What it does |
 | --- | --- |
-| `cargo test` | Runs every property. |
-| `cargo test -p <package> -- --exact <test>` | Runs one property. |
-| `PROPTEST_RNG_SEED=<n> cargo test -p <package> -- --exact <test>` | Replays a random campaign. The failure prints this line with its seed. |
-| `ORCKALES_RUNS_MULTIPLIER=<n> cargo test` | Runs the random campaign of every property with `<n>` times its run budget. |
-| `cargo orckales gaps` | Finds the owned code that can change with no law rejecting the change. |
-| `cargo orckales lint` | Keeps oracle files to properties only. |
-| `cargo orckales skill` | Prints the main agent skill, which names the other skills and the reference documents. |
-| `cargo orckales skill <name>` | Prints one skill, such as `explore`, `design`, `setup`, or `review`. |
-| `cargo orckales skill --json` | Prints every skill as one line of JSON each. With a name, it prints that skill only. |
-| `cargo orckales skill --write` | Writes a pointer to each skill under `.agents/skills`. With `--claude`, under `.claude/skills` too. It skips the files that exist and names them. |
-| `cargo orckales docs` | Lists the reference documents: the name of each one and what it is. |
-| `cargo orckales docs <name>` | Prints one reference document, such as `api` or `gaps`. |
-| `cargo orckales docs --json` | Prints every reference document as one line of JSON each. With a name, it prints that document only. |
+| `owo new` | Creates an identity from the templates |
+| `owo list` | Lists your identities, with the last change and the projects of each |
+| `owo config` | Shows which folders, settings and identity owo uses, and why |
+| `owo context` | Prints what an app loads at the start of a chat |
+| `owo state` | Prints where the identity stands now |
+| `owo persona` | Prints the files that say who the identity is |
+| `owo persona change`, `owo persona changelog` | Records a change to the persona, or prints all of them |
+| `owo add` | Creates an entry from its template |
+| `owo write` | Replaces the whole text of one file |
+| `owo show` | Prints an entry, or one section of it |
+| `owo search` | Searches titles, other names, summaries and text |
+| `owo resolve` | Prints the path of the entry with a name |
+| `owo links` | Prints the links to and from an entry |
+| `owo changes` | Lists what changed, by day |
+| `owo stamp` | Records which files changed |
+| `owo index` | Builds the lists and the timeline again |
+| `owo lint` | Checks the identity for mistakes |
+| `owo reflect`, `owo reflect done` | Prints what a reflection reads, or records that one is finished |
+| `owo sync start`, `push`, `done`, `due` | Records a chat into the identity. See [Sync and ingest](sync.mdx). |
+| `owo export persona-card`, `skill`, `soulspec` | Writes the identity in another format. See [Export](export.md). |
+| `owo guide` | Prints the instructions for agents. See [The skill for agents](../connect/skill.md). |
+| `owo templates list`, `owo templates show` | Lists the templates, or prints one |
+| `owo slug` | Prints the slug of a text |
+| `owo migrate v1` | Moves an identity from the older v1 layout |
+| `owo mcp` | Serves the commands as tools for other apps. See [MCP apps](../connect/mcp.md). |
+| `owo acp` | Runs an agent with the identity loaded. See [T3 Code and ACP apps](../connect/acp.mdx). |
 
-## The lints
+## Find something
 
-The command `cargo orckales lint` runs the oracle lints through `cargo dylint`. It needs `cargo-dylint` and `dylint-link`. The first run fetches the lints from the Orckales repository and builds them with a pinned nightly toolchain.
+```sh
+owo -i thea search ferry
+```
 
-The lints act inside oracle files only. A Rust file is an oracle file when it calls the macro `oracle_property!`. The lints report four things in such a file:
+```text
+  1.99  life/characters/sam.md  Sam
+        18: Sam comes in after the last ferry and orders mint tea.
+  0.92  persona/IDENTITY.md  Identity
+        15: A harbor town with one ferry a day.
+```
 
-- a plain test
-- an `#[ignore]` or a `#[should_panic]` attribute
-- a raw proptest campaign
-- a clock, randomness, a sleep, or the environment inside `model`, `check`, or `reached`
+Each match has a score, its path, its title and its best line. Narrow the search with `--scope life`, `--kind event` or `--since 2026-10-01`. A search with no match exits with code 1.
 
-Each lint is forbidden, so an `#[allow]` attribute in the code cannot silence it.
+When you know the name of an entry, read it or see what links to it:
 
-## The reference documents
+```sh
+owo -i thea show Sam --section "Key facts"
+owo -i thea links Sam
+```
 
-Each reference document is a page of this site, and the binary prints the same text.
+```text
+## Key facts
 
-| Name | Page |
-| --- | --- |
-| `guide` | [Oracle guide](../reference/guide.md) |
-| `glossary` | [Glossary](../reference/glossary.md) |
-| `checklist` | [Checklist](../reference/checklist.md) |
-| `api` | [API](../reference/api.md) |
-| `gaps` | [The gap check](../reference/gaps.md) |
-| `law-block` | [Law block](../reference/law-block.md) |
-| `law-worksheet` | [Law worksheet](../reference/law-worksheet.md) |
-| `model-styles` | [Model styles](../reference/model-styles.md) |
-| `problems` | [Problems](../reference/problems.md) |
-| `law-discovery` | [Law discovery](../reference/law-discovery.md) |
-| `challenge-review` | [Challenge review](../reference/challenge-review.md) |
-| `tension-scan` | [Tension scan](../reference/tension-scan.md) |
-| `law-restructuring` | [Law restructuring](../reference/law-restructuring.md) |
-| `design-grammar` | [Design grammar](../reference/design-grammar.md) |
-| `mutant-gap-search` | [Mutant gap search](../reference/mutant-gap-search.md) |
+- Works on the ferry.
+```
+
+```text
+in  persona/IDENTITY.md:11  - Host of the café, and a friend to [[Sam]].
+```
+
+A name is a title, another name from `aliases`, a slug or a path. Capital letters do not matter.
+
+## Write something down
+
+A small thing goes in the daily log, the list of small things of one day. Each day has one, and the first one needs a title:
+
+```sh
+owo -i thea add daily-log "First day"
+```
+
+```text
+life/daily-log/2026-12-21_first-day.md
+```
+
+Later that day, the same command without a title prints the path again:
+
+```text
+exists life/daily-log/2026-12-21_first-day.md
+```
+
+Something worth recalling later gets its own entry, with the day it happened:
+
+```sh
+owo -i thea add event "The Café Night" --date 2026-10-25
+```
+
+The page [Files of an identity](../reference/files.md) lists every type of entry.
+
+After a change, run the checkpoint:
+
+```sh
+owo -i thea stamp && owo -i thea index && owo -i thea lint --changed
+```
+
+With `--changed`, the check reports only the files that you changed.
+
+## Track a project
+
+A project is a piece of work that the identity takes part in. Add it once, then write a note about each piece of work:
+
+```sh
+owo -i thea add project-readme "Picture Book" --wiki ~/code/picture-book/docs
+owo -i thea add project-note "First sketches" --project picture-book
+owo -i thea context --project picture-book
+```
+
+The value of `--wiki` is where the documents of the project itself are. The identity keeps its own experience, and the facts of the project stay with the project. With `--project`, the context adds the work profile, the project and its last 3 notes.
+
+## Try a command first
+
+Every command that writes has `--dry-run`. It writes nothing and lists what it would write:
+
+```sh
+owo -i thea index --dry-run
+```
+
+```text
+would write /home/you/.config/owo/identities/thea/life/_index.md
+would write /home/you/.config/owo/identities/thea/life/characters/_index.md
+```
+
+## Use owo in a script
+
+Add `--json` to any command except `owo mcp` and `owo acp`. The result always has the same four fields:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "path": "life/events/x.md",
+    "created": true
+  },
+  "warnings": [],
+  "errors": []
+}
+```
+
+The [exit codes](../reference/cli.md#exit-codes) are the same for every command.
