@@ -42,12 +42,12 @@ The branch `master` has a merge queue, and the repo has auto-merge. After you op
 
 The label "do not merge" holds a pull request, because the required check `Hold / label` fails while it is there. Add it before the pull request enters the queue. Only the user removes it.
 
-The pull request enters the queue when it is approved and its checks pass. The queue runs `CI / check` and `CI / test` again on top of `master`, then lands it.
+The pull request enters the queue when it is approved and its checks pass. The queue runs `CI / check` and `CI / test` again on top of `master`, then lands it. No check runs again on `master`.
 
-- Run the command only on your own pull request. Never run it on the release pull request from `release/master`, because its merge publishes to crates.io.
+- Run the command only on your own pull request. Never run it on the release pull request from `release/master`, because its merge publishes to crates.io and deploys the site.
 - Never use `--admin`.
 
 The agent that opened the pull request approves it as the other account of the org. Run `scripts/approve <PR URL>` from the folder of the `full-send` skill. It approves, then switches back, and a lock keeps two threads from switching at the same time.
 
 - Approve only your own pull request, after its last push. A push after the approval dismisses it, so approve again.
-- Never approve or merge the release pull request.
+- Never approve or merge the release pull request. CI approves it, and only the user merges it.

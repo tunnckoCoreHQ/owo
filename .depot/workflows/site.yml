@@ -1,0 +1,62 @@
+name: Site
+
+# The preview of the docs site for a pull request, at
+# `pr-<number>.owo.wgw.lol`. The job writes the URL in one comment on the
+# pull request, and preview-cleanup.yml deletes the preview when the pull
+# request closes. A pull request from a fork gets no secret, so its job builds
+# the site and skips the deploy. release.yml deploys the nightly site and
+# production.
+
+on:
+  pull_request:
+    # The files of a release PR. None of them changes the site, so a release PR
+    # has no preview.
+    paths-ignore:
+      - .sampo/changesets/**
+      - Cargo.toml
+      - Cargo.lock
+      - crates/*/Cargo.toml
+      - crates/*/CHANGELOG.md
+
+concurrency:
+  group: site-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    runs-on: depot-ubuntu-24.04-4
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.depot/actions/setup-site
+      - uses: ./.depot/actions/build-site
+      # `cf previews deploy` prints a JSON object with the URLs of the preview
+      # and of this deployment, between other build output.
+      - name: Deploy a preview
+        id: preview
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: site
+        run: |
+          set -o pipefail
+          pnpm exec cf previews deploy --preview-name "pr-${{ github.event.pull_request.number }}" 2>&1 | tee "$RUNNER_TEMP/preview.log"
+          sed -n '/^{$/,/^}$/p' "$RUNNER_TEMP/preview.log" > "$RUNNER_TEMP/preview.json"
+          url=$(jq -er '.preview_urls[0]' "$RUNNER_TEMP/preview.json")
+          deployment=$(jq -er '.deployment_urls[0]' "$RUNNER_TEMP/preview.json")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+      - name: Comment the preview URL
+        if: steps.preview.outcome == 'success'
+        uses: ./.depot/actions/preview-comment
+        with:
+          message: |
+            **Site preview:** ${{ steps.preview.outputs.url }}
+
+            This commit (${{ github.event.pull_request.head.sha }}): ${{ steps.preview.outputs.deployment }}
+
+            The preview follows each push, and CI deletes it when this pull request closes.
