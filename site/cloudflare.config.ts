@@ -4,7 +4,7 @@ export default defineConfig({
   worker: {
     name: "owo-site",
     compatibilityDate: "2026-12-01",
-    // A preview of a pull request is served at `pr-<number>.owo.wgw.lol`.
+    // A preview is served at `<name>.owo.wgw.lol`: `pr-<number>` for a pull request, and `nightly` for `master`.
     domains: [{ hostname: "owo.wgw.lol", production: true, previews: true }],
     workersDev: false,
     previewUrls: false,

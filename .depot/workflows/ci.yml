@@ -1,28 +1,27 @@
 name: CI
 
-# CI of the owo workspace, on Depot CI. It runs for a pull request and for
-# the merge queue of master, which requires check and test.
+# CI of the owo workspace, on Depot CI. It runs for a pull request and
+# for the merge queue of master.
 #
-#   check    fmt and clippy on the workspace, then a publish dry run of the
-#            two published crates.
+#   scope    finds the release PR, which runs none of the jobs below. GitHub
+#            counts a skipped required job as passed.
+#   check    fmt and clippy on the workspace, the check of lat.md, then a
+#            publish dry run of the two published crates.
 #   test     every test.
-#   site     the check of lat.md, the build of the docs site, and its deploy. The
-#            merge queue skips it.
 #
-# The workflow release.yml calls this one on a push to master, so a release
-# waits for these jobs on its own commit.
+# The queue tests the commit that lands, so no check runs again on master.
+# The workflow site.yml builds the site of a pull request.
 #
-# Three caches keep the jobs fast. sccache keeps every compiled crate in
-# Depot Cache, shared by all jobs and branches. rust-cache keeps the registry
-# and the dependencies in `target`, saved by runs outside pull requests. The
-# tools have a cache keyed by their versions.
+# A pull request and the queue read only the caches of their own branch and of
+# master, and master runs no check. So the speed comes from sccache, which
+# keeps every compiled crate in Depot Cache for all jobs and branches. The
+# cargo tools are downloaded as binaries. rust-cache keeps the registry and
+# `target` between the pushes of one pull request.
 
 on:
   pull_request:
   # The merge queue of master checks each group before it lands.
   merge_group:
-  # release.yml calls this workflow before it publishes.
-  workflow_call:
   workflow_dispatch:
 
 concurrency:
@@ -36,7 +35,37 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The release PR is the one that the bot of Depot opened from the branch
+  # `release/master` of this repo. A title or a branch name alone does not
+  # count. The queue names only the number of the pull request, and the author
+  # of its commit is the person who queued it, so the job asks GitHub.
+  scope:
+    runs-on: depot-ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      release: ${{ steps.pr.outputs.release }}
+    steps:
+      - id: pr
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          if [ -z "$PR" ]; then
+            PR=$(sed -E 's|^refs/heads/gh-readonly-queue/master/pr-([0-9]+)-[0-9a-f]+$|\1|' <<< "$QUEUE_REF")
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '"release=\(
+            .user.login == "depot-code-access[bot]"
+            and .head.ref == "release/master"
+            and .head.repo.full_name == .base.repo.full_name)"' | tee -a "$GITHUB_OUTPUT"
+
+  # A job below also runs when the job scope fails, because a skipped job
+  # passes.
   check:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.release != 'true' }}
     runs-on: depot-ubuntu-24.04-4
     steps:
       - uses: actions/checkout@v7
@@ -64,6 +93,10 @@ jobs:
             done
           done
           exit $status
+      - uses: ./.depot/actions/setup-site
+      - name: Check the knowledge base
+        working-directory: site
+        run: pnpm lat
       - name: Drop the copies of the workspace crates that cargo caches by version
         run: |
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/src/-*/owo-*
@@ -71,6 +104,8 @@ jobs:
       - run: cargo publish --workspace --dry-run
 
   test:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.release != 'true' }}
     runs-on: depot-ubuntu-24.04-8
     steps:
       - uses: actions/checkout@v7
@@ -78,75 +113,3 @@ jobs:
         with:
           cache: test
       - run: cargo test
-
-  # The docs site, in `site`. The job checks the knowledge base in `lat.md`,
-  # builds the site from `docs`, and deploys it to Cloudflare: a preview for a
-  # pull request, and production for a push to master. A pull request from a
-  # fork gets no secret, so its job builds the site and skips the deploy.
-  # After a preview deploy, the job writes the preview URL in one comment on
-  # the pull request. preview-cleanup.yml deletes the preview when the pull
-  # request closes.
-  #
-  # Two caches keep the job fast: the pnpm store, keyed on the lockfile, and
-  # the render cache of Blume, keyed on what the site is built from.
-  site:
-    # The merge queue runs only the required checks.
-    if: github.event_name != 'merge_group'
-    runs-on: depot-ubuntu-24.04-4
-    permissions:
-      contents: read
-      pull-requests: write
-    defaults:
-      run:
-        working-directory: site
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.1.1
-        with:
-          package_json_file: site/package.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: site/.node-version
-          cache: pnpm
-          cache-dependency-path: site/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v6
-        with:
-          path: |
-            site/.blume/.cache
-            site/node_modules/.cache/blume
-          key: blume-${{ hashFiles('site/pnpm-lock.yaml') }}-${{ hashFiles('docs/**', 'site/blume.config.ts', 'site/pages/**', 'site/public/**') }}
-          restore-keys: |
-            blume-${{ hashFiles('site/pnpm-lock.yaml') }}-
-      - name: Check the knowledge base
-        run: pnpm lat
-      - run: pnpm build
-      # `cf previews deploy` prints a JSON object with the URLs of the preview
-      # and of this deployment, between other build output.
-      - name: Deploy a preview
-        id: preview
-        if: github.event_name == 'pull_request' && env.CLOUDFLARE_API_TOKEN != ''
-        run: |
-          set -o pipefail
-          pnpm exec cf previews deploy --preview-name "pr-${{ github.event.pull_request.number }}" 2>&1 | tee "$RUNNER_TEMP/preview.log"
-          sed -n '/^{$/,/^}$/p' "$RUNNER_TEMP/preview.log" > "$RUNNER_TEMP/preview.json"
-          url=$(jq -er '.preview_urls[0]' "$RUNNER_TEMP/preview.json")
-          deployment=$(jq -er '.deployment_urls[0]' "$RUNNER_TEMP/preview.json")
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
-      - name: Comment the preview URL
-        if: steps.preview.outcome == 'success'
-        uses: ./.depot/actions/preview-comment
-        with:
-          message: |
-            **Site preview:** ${{ steps.preview.outputs.url }}
-
-            This commit (${{ github.event.pull_request.head.sha }}): ${{ steps.preview.outputs.deployment }}
-
-            The preview follows each push, and CI deletes it when this pull request closes.
-      - name: Deploy to production
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: pnpm exec cf deploy
