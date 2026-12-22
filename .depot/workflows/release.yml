@@ -47,7 +47,9 @@ jobs:
         id: plan
         env:
           BEFORE: ${{ github.event.before }}
-        run: bash .depot/plan.sh "$BEFORE" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          set -o pipefail
+          bash .depot/plan.sh "$BEFORE" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: ${{ needs.plan.outputs.channel }} build (${{ matrix.arch }})

@@ -1,5 +1,5 @@
 name: Update the release PR
-description: Opens or updates the pull request "chore: release owo" from the changesets that wait, and approves it as the other account. Needs a clean checkout of master with the full history.
+description: Opens or updates the release PR from the changesets that wait, and approves it as the other account. Needs a clean checkout of master with the full history.
 
 inputs:
   approver-token:
