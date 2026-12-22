@@ -40,9 +40,9 @@ pnpm build
 
 The branch `master` has a merge queue, and the repo has auto-merge. After you open a pull request, run `gh pr merge <number> --squash` on it. You need no further permission. This rule replaces any skill that says auto-merge is off or that only `full-send` merges.
 
-The label "do not merge" holds a pull request, because the required check `Hold / label` fails while it is there. Add it before the pull request enters the queue. Only the user removes it.
+The label "do not merge" holds a pull request, because the required check `hold / label` fails while it is there. Add it before the pull request enters the queue. Only the user removes it.
 
-The pull request enters the queue when it is approved and its checks pass. The queue runs `CI / check` and `CI / test` again on top of `master`, then lands it. No check runs again on `master`.
+The pull request enters the queue when it is approved and its checks pass. The queue runs `ci / check` and `ci / test` again on top of `master`, then lands it. No check runs again on `master`.
 
 - Run the command only on your own pull request. Never run it on the release pull request from `release/master`, because its merge publishes to crates.io and deploys the site.
 - Never use `--admin`.

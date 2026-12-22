@@ -51,11 +51,17 @@ The job `scope` of [[.depot/workflows/ci.yml]] finds the release PR, on the pull
 
 The release PR is the one that the bot `depot-code-access[bot]` opened from the branch `release/master` of this repo. The job asks GitHub for the author, because the event of the queue has only the number of the pull request. A pull request of anybody else with the same title or branch name runs every job. The jobs also run when `scope` fails.
 
+The branch rules require `ci / check`, `ci / test` and `hold / label`. Depot CI names each check `<workflow> / <job>`, so a new name of a workflow or a job changes the names in the rules too.
+
 ### The site
 
 The domain `owo.wgw.lol` changes only with a release. A merge to `master` goes to `nightly.owo.wgw.lol`, which is a preview of the Worker that nothing deletes.
 
-A pull request that changes `docs` or `site` gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/site.yml]], and [[.depot/workflows/preview-cleanup.yml]] deletes it when the pull request closes. Everything that the site shows is in those two folders. Any other pull request gets no preview and no comment about one, and neither does a release PR.
+A pull request that changes `docs` or `site` gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/preview.yml]]. Its one job deploys the preview, updates it on each push, and deletes it when the pull request closes. Everything that the site shows is in those two folders. Any other pull request gets no preview and no comment about one, and neither does a release PR.
+
+The preview is not a job of [[.depot/workflows/ci.yml]], because a skipped job shows on the pull request. It is not a required check. The job waits in its first step, because `needs` cannot name a job of another workflow. The step reads the check runs of the commit until each check in its list passed, and it fails when one did not. A new job of `ci.yml` joins that list.
+
+The delete checks out the default branch, because the branch of a closed pull request can be gone. A push and a close stop the run before them, so an older run cannot deploy the preview again after the delete. A pull request that closes before its checks passed has no preview. The delete then gets the error 10025, `Preview not found`, and the job passes.
 
 ### The cache of the checks
 
