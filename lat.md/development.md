@@ -57,11 +57,34 @@ The branch rules require `ci / check`, `ci / test` and `hold / label`. Depot CI 
 
 The domain `owo.wgw.lol` changes only with a release. A merge to `master` goes to `nightly.owo.wgw.lol`, which is a preview of the Worker that nothing deletes.
 
-A pull request that changes `docs` or `site` gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/preview.yml]]. Its one job deploys the preview, updates it on each push, and deletes it when the pull request closes. Everything that the site shows is in those two folders. Any other pull request gets no preview and no comment about one, and neither does a release PR.
+A pull request that changes what the site shows gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/preview.yml]]. Its one job deploys the preview, updates it on each push, and deletes it when the pull request closes. What the site shows comes from `docs`, `site`, the script [[.depot/version.sh]], and the action `build-site`. Any other pull request gets no preview and no comment about one, and neither does a release PR.
 
 The preview is not a job of [[.depot/workflows/ci.yml]], because a skipped job shows on the pull request. It is not a required check. The job waits in its first step, because `needs` cannot name a job of another workflow. The step reads the check runs of the commit until each check in its list passed, and it fails when one did not. A new job of `ci.yml` joins that list.
 
 The delete checks out the default branch, because the branch of a closed pull request can be gone. A push and a close stop the run before them, so an older run cannot deploy the preview again after the delete. A pull request that closes before its checks passed has no preview. The delete then gets the error 10025, `Preview not found`, and the job passes.
+
+The action `build-site` runs `pnpm build`, adds `/version.json`, and runs `cf build`. The variable `CLOUDFLARE_PREVIEW_BUILD` is `true` for a preview and for nightly, because `cf previews deploy` refuses a production build. With `--prebuilt`, the step that deploys uploads that output and builds nothing.
+
+### version.json
+
+Every deploy of the site serves the static file `/version.json`, which names the commit that it shows. The script [[.depot/version.sh]] writes it into `dist` after `pnpm build`, with the header `Cache-Control: no-store`.
+
+| Field | Value |
+| --- | --- |
+| `commit` | The full SHA. In a preview it is the head of the pull request, not the merge commit that CI checks out. |
+| `source` | The tree of that commit on GitHub. |
+| `channel` | `preview`, `nightly`, or `prod`. |
+| `version` | The version that the push publishes. It is `null` in a preview, and on a nightly that publishes none. |
+| `pr` | The number of the pull request in a preview, else `null`. |
+| `built_at` | The time of the build, in UTC. |
+
+After each deploy, the job reads the file from the public address for up to a minute. It fails when the file does not name the commit that it deployed. A local `pnpm build` writes no such file.
+
+### The secrets of the site
+
+The site uses two secrets of Depot CI, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Only the step that deploys or deletes has them in its `env`. The install, the build, and every other step do not.
+
+Depot gives the token to the branch `master` and to the workflow `preview.yml`, and to nothing else. A pull request from a fork gets no secret, so its job builds the site and skips the deploy and the delete.
 
 ### The cache of the checks
 
