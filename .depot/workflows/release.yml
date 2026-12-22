@@ -1,4 +1,4 @@
-name: Release
+name: release
 
 # What a push to master ships. See the section "Release" of
 # lat.md/development.md. The queue already ran the checks on the same commit,

@@ -24,7 +24,7 @@ owo --version
 
 ## A nightly
 
-A nightly is a build of the newest code. Cargo installs one only when you give its exact version. The [nightly release](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly) shows the current version and the full command, which looks like this:
+A nightly is a prerelease. A merge to `master` that adds a changeset publishes one. Cargo installs one only when you give its exact version. The [nightly release](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly) shows the current version and the full command, which looks like this:
 
 ```sh
 cargo install --locked owo-cli --version 0.1.0-nightly.20261221.131
@@ -34,15 +34,15 @@ The site [nightly.owo.wgw.lol](https://nightly.owo.wgw.lol/docs) has the docs of
 
 ## A ready-made binary for Linux
 
-Each [release](https://github.com/tunnckoCoreHQ/owo/releases) has a binary for Linux on x86_64 and on arm64. You do not need Rust for it. This example takes the nightly for x86_64:
+Each [release](https://github.com/tunnckoCoreHQ/owo/releases) has a binary for Linux on x86_64 and on arm64. You do not need Rust for it. This example puts the nightly for your computer in `~/.local/bin`:
 
 ```sh
-curl -fsSL https://github.com/tunnckoCoreHQ/owo/releases/download/nightly/owo-x86_64-unknown-linux-gnu.tar.gz | tar -xz owo
 mkdir -p ~/.local/bin
-mv owo ~/.local/bin/
+curl -fsSL "https://github.com/tunnckoCoreHQ/owo/releases/download/nightly/owo-$(uname -m)-unknown-linux-gnu.tar.gz" \
+  | tar -xz -C ~/.local/bin owo
 ```
 
-For arm64, use `owo-aarch64-unknown-linux-gnu.tar.gz`. The folder that you move `owo` to must be in your `PATH`.
+The folder `~/.local/bin` must be in your `PATH`.
 
 ## From the source
 
