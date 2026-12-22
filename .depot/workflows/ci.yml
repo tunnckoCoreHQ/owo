@@ -1,7 +1,7 @@
 name: CI
 
-# CI of the owo workspace, on Depot CI. The merge queue of master runs only the
-# two required checks, check and test.
+# CI of the owo workspace, on Depot CI. The merge queue of master runs only two
+# jobs of this workflow, check and test, which are required.
 #
 #   check    fmt and clippy on the workspace, then a publish dry run of the
 #            two published crates.
@@ -186,7 +186,7 @@ jobs:
       - uses: ./.depot/actions/setup
         with:
           cache: binaries
-          tools: sampo@0.26.0
+          tools: sampo@0.28.0
       - if: needs.plan.outputs.channel == 'nightly'
         uses: ./.depot/actions/nightly-version
       - run: cargo build --release -p owo-cli
@@ -227,12 +227,15 @@ jobs:
         name: Package the crates
         run: cargo package -p owo-core -p owo-cli --no-verify
       - id: sampo
-        uses: bruits/sampo/crates/sampo-github-action@cargo-sampo-github-action-v0.23.1
+        uses: bruits/sampo/crates/sampo-github-action@cargo-sampo-github-action-v0.25.0
         with:
           cargo-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           create-github-release: owo-cli
           pr-branch: release/master
           pr-title: "chore: release owo"
+          # GitHub creates the release commit and signs it, because `master` takes
+          # only signed commits.
+          commit-via-api: true
           release-assets: |
             ${{ runner.temp }}/assets/*
             target/package/owo-core-{{version}}.crate
@@ -267,7 +270,7 @@ jobs:
       - uses: ./.depot/actions/setup
         with:
           cache: nightly
-          tools: sampo@0.26.0
+          tools: sampo@0.28.0
       - id: version
         uses: ./.depot/actions/nightly-version
       - uses: actions/download-artifact@v8
