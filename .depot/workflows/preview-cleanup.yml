@@ -11,14 +11,11 @@ name: Preview cleanup
 on:
   pull_request:
     types: [closed]
-    # The files of a release PR. None of them changes the site, so a release PR
-    # has no preview.
-    paths-ignore:
-      - .sampo/changesets/**
-      - Cargo.toml
-      - Cargo.lock
-      - crates/*/Cargo.toml
-      - crates/*/CHANGELOG.md
+    # Everything that the site shows. A pull request that changes none of it,
+    # such as a release PR, has no preview.
+    paths:
+      - docs/**
+      - site/**
 
 # The group of the site run of the same pull request. A run that is still in
 # progress stops, so it cannot deploy the preview again after the delete.

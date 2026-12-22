@@ -55,7 +55,7 @@ The release PR is the one that the bot `depot-code-access[bot]` opened from the 
 
 The domain `owo.wgw.lol` changes only with a release. A merge to `master` goes to `nightly.owo.wgw.lol`, which is a preview of the Worker that nothing deletes.
 
-A pull request gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/site.yml]], and [[.depot/workflows/preview-cleanup.yml]] deletes it when the pull request closes. Both leave the release PR out with `paths-ignore`, because it changes nothing that the site shows.
+A pull request that changes `docs` or `site` gets the preview `pr-<number>.owo.wgw.lol` from [[.depot/workflows/site.yml]], and [[.depot/workflows/preview-cleanup.yml]] deletes it when the pull request closes. Everything that the site shows is in those two folders. Any other pull request gets no preview and no comment about one, and neither does a release PR.
 
 ### The cache of the checks
 

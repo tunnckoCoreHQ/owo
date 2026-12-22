@@ -10,7 +10,7 @@ name: CI
 #   test     every test.
 #
 # The queue tests the commit that lands, so no check runs again on master.
-# The workflow site.yml builds the site of a pull request.
+# The workflow site.yml builds the site of a pull request that changes it.
 #
 # A pull request and the queue read only the caches of their own branch and of
 # master, and master runs no check. So the speed comes from sccache, which

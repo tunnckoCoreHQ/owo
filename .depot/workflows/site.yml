@@ -9,14 +9,11 @@ name: Site
 
 on:
   pull_request:
-    # The files of a release PR. None of them changes the site, so a release PR
-    # has no preview.
-    paths-ignore:
-      - .sampo/changesets/**
-      - Cargo.toml
-      - Cargo.lock
-      - crates/*/Cargo.toml
-      - crates/*/CHANGELOG.md
+    # Everything that the site shows. A pull request that changes none of it,
+    # such as a release PR, has no preview.
+    paths:
+      - docs/**
+      - site/**
 
 concurrency:
   group: site-${{ github.event.pull_request.number }}
