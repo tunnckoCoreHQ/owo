@@ -15,7 +15,10 @@ inputs:
 runs:
   using: composite
   steps:
+    # sccache v0.22.0 gets an error for each read from Depot Cache.
     - uses: mozilla-actions/sccache-action@v0.0.11
+      with:
+        version: v0.21.0
     # Depot gives no cache token to pull requests from forks, and then rustc
     # runs without sccache.
     - name: Compile through sccache
