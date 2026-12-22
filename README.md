@@ -3,8 +3,8 @@
 # owo [![license](https://badgen.net/github/license/tunnckoCoreHQ/owo)](LICENSE) [![docs.rs](https://badgen.net/badge/docs.rs/owo-core/blue?icon=rust)](https://docs.rs/owo-core)
 
 [![depot ci](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master?label=depot%20ci&icon=https://depot.dev/favicon-dark/favicon.svg)](https://github.com/tunnckoCoreHQ/owo/commits/master)
-[![nightly publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/CI%20%2F%20nightly?label=nightly%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly)
-[![stable publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/CI%20%2F%20release?label=stable%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/latest)
+[![nightly publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/Release%20%2F%20nightly?label=nightly%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly)
+[![stable publish](https://badgen.net/github/checks/tunnckoCoreHQ/owo/master/Release%20%2F%20release?label=stable%20publish)](https://github.com/tunnckoCoreHQ/owo/releases/latest)
 [![stable](https://badgen.net/https/github.com/tunnckoCoreHQ/owo/releases/latest/download/badge.json)](https://crates.io/crates/owo-cli)
 [![nightly](https://badgen.net/https/github.com/tunnckoCoreHQ/owo/releases/download/nightly/badge.json)](https://github.com/tunnckoCoreHQ/owo/releases/tag/nightly)
 
