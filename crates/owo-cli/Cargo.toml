@@ -14,7 +14,7 @@ name = "owo"
 path = "src/main.rs"
 
 [dependencies]
-owo-core = { version = "0.0.0", path = "../owo-core" }
+owo-core = { version = "=0.1.0-nightly.20261222.140", path = "../owo-core" }
 anyhow = "1"
 clap = { version = "4", features = ["string"] }
 serde_json = { version = "1", features = ["preserve_order"] }
