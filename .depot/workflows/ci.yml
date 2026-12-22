@@ -45,6 +45,26 @@ jobs:
           cache: check
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
+      # Sampo refuses a release when a crate is outside the fixed group, and
+      # the notes of a release come from the changelog of `owo-cli`, which
+      # gets the line of a changeset only when the changeset names it.
+      - name: Every crate and every changeset fits the release setup
+        run: |
+          status=0
+          metadata=$(cargo metadata --no-deps --format-version 1)
+          for crate in $(jq -r '.packages[].name' <<< "$metadata"); do
+            if ! grep -q "^fixed = .*\"cargo/$crate\"" .sampo/config.toml; then
+              echo "::error::The crate $crate is not in the fixed group of .sampo/config.toml."
+              status=1
+            fi
+            for changeset in .sampo/changesets/*.md; do
+              if [ -e "$changeset" ] && ! grep -q "^cargo/$crate: " "$changeset"; then
+                echo "::error::The changeset $changeset does not name cargo/$crate."
+                status=1
+              fi
+            done
+          done
+          exit $status
       - name: Drop the copies of the workspace crates that cargo caches by version
         run: |
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/src/-*/owo-*

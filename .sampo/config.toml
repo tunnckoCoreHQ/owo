@@ -1,5 +1,6 @@
 [git]
 default_branch = "master"
+# A release tags each crate: `v<version>` for the CLI, and `<crate>-v<version>` for the others.
 short_tags = "owo-cli"
 tag_unpublished = false
 
@@ -8,4 +9,5 @@ repository = "tunnckoCoreHQ/owo"
 
 [packages]
 ignore_unpublished = true
-fixed = [["cargo/owo-core", "cargo/owo-cli"]]
+# Every crate takes its version from the workspace, so they are one group.
+fixed = [["cargo/owo-cli", "cargo/owo-core"]]
