@@ -33,6 +33,7 @@ pnpm build
 
 - The folder `docs` holds the product's documents for users and their agents: the guide, the reference documents in `docs/reference`, and the skills in `docs/skills`. The binary embeds the skills, the glossary, and the templates in `crates/owo-core/templates`, and the site publishes the whole folder. A change to a flag, an output line, or a public type updates them in the same commit.
 - The folder `lat.md` is the knowledge base of this repo, in the format of lat.md. A change to the behavior, the architecture, or a decision updates it in the same commit. The command `pnpm lat` runs `lat-core check`, which must pass.
+- A pull request that changes what a user gets adds a changeset: one file in `.sampo/changesets/` that names every crate. The section "Release" of `lat.md/development.md` gives the format and says how a release happens.
 - Run owo only with `--root <temp dir>` in tests, reviews, and proofs. Never run it against `~/.local/share/owo`.
 
 ## Merging
