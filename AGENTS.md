@@ -39,16 +39,14 @@ pnpm build
 
 The branch `master` has a merge queue, and the repo has auto-merge. After you open a pull request, run `gh pr merge <number> --squash` on it. You need no further permission. This rule replaces any skill that says auto-merge is off or that only `full-send` merges.
 
+The label "do not merge" holds a pull request, because the required check `Hold / label` fails while it is there. Add it before the pull request enters the queue. Only the user removes it.
+
 The pull request enters the queue when it is approved and its checks pass. The queue runs `CI / check` and `CI / test` again on top of `master`, then lands it.
 
 - Run the command only on your own pull request. Never run it on the release pull request from `release/master`, because its merge publishes to crates.io.
 - Never use `--admin`.
 
-When everything is green and only the approval is missing, the agent that opened the pull request approves it as the other account of the org. Run it as one command, so that the switch back also runs when a step fails. Other threads share the account.
+The agent that opened the pull request approves it as the other account of the org. Run `scripts/approve <PR URL>` from the folder of the `full-send` skill. It approves, then switches back, and a lock keeps two threads from switching at the same time.
 
-```sh
-gitswitch switch olstenlarck && gh pr review <number> --approve; gitswitch switch tunnckoCore
-```
-
-- Approve only your own pull request, after its last push. A push after the approval dismisses it, so approve again when the checks are green.
+- Approve only your own pull request, after its last push. A push after the approval dismisses it, so approve again.
 - Never approve or merge the release pull request.
